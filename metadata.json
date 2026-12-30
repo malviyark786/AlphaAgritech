@@ -1,0 +1,6 @@
+{
+  "name": "AlphaAgritech",
+  "description": "Connecting Farmers to Opportunities. All-in-one agricultural companion app for Indian farmers with crop guides, mandi prices, weather updates, farming calculators, government schemes, My Farm records, and a synced Admin Panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

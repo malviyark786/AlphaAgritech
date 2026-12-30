@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KISAN MITRA — Admin Web Panel</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <section id="login-view" class="login-shell">
+    <div class="login-card">
+      <div class="brand-badge">KISAN MITRA</div>
+      <h1>Admin Web Panel</h1>
+      <p class="subtitle">Technology for Farmers. Better Opportunities for Every Farm.</p>
+      <p class="muted">Sign in with your authorized Super Admin or Content Manager Google account to manage crop articles, government schemes, mandi prices, and farmer updates synced live to the Android app.</p>
+      <button id="google-login-btn" class="btn-primary">Sign in with Google</button>
+      <div id="login-error" class="alert-error hidden"></div>
+    </div>
+  </section>
+
+  <!-- Authenticated Admin App -->
+  <div id="admin-app" class="app-layout hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span class="logo-dot"></span>
+        <div>
+          <h2>KISAN MITRA</h2>
+          <small id="admin-role-badge">Checking role...</small>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+        <button class="nav-btn" data-section="guides">Crop Articles</button>
+        <button class="nav-btn" data-section="categories">Crop Categories</button>
+        <button class="nav-btn" data-section="schemes">Government Schemes</button>
+        <button class="nav-btn" data-section="mandi">Mandi Prices</button>
+        <button class="nav-btn" data-section="notifications">Notifications</button>
+        <button class="nav-btn" data-section="farmers">Farmers</button>
+        <button class="nav-btn" data-section="complaints">Complaints</button>
+        <button class="nav-btn" data-section="settings">Settings & Roles</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="admin-email" class="muted small"></div>
+        <button id="logout-btn" class="btn-outline">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- 1. Dashboard -->
+      <section id="sec-dashboard" class="panel-section">
+        <div class="section-head">
+          <h1>Admin Dashboard</h1>
+          <span class="pill-green">Connected to Shared Firestore DB</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>Total Farmers</span><strong id="kpi-farmers">0</strong></div>
+          <div class="kpi-card"><span>Total Crop Articles</span><strong id="kpi-guides">0</strong></div>
+          <div class="kpi-card"><span>Published Articles</span><strong id="kpi-published">0</strong></div>
+          <div class="kpi-card"><span>Government Schemes</span><strong id="kpi-schemes">0</strong></div>
+          <div class="kpi-card"><span>Open Complaints</span><strong id="kpi-complaints">0</strong></div>
+          <div class="kpi-card"><span>Mandi Data Status</span><strong id="kpi-mandi-status">Demo / Ready</strong></div>
+        </div>
+        <div class="card">
+          <h3>Recent Audit Activity</h3>
+          <ul id="audit-list" class="activity-list"></ul>
+        </div>
+      </section>
+
+      <!-- 2. Crop Articles -->
+      <section id="sec-guides" class="panel-section hidden">
+        <div class="section-head">
+          <h1>Crop Articles (Live Sync to Android)</h1>
+          <button id="new-guide-btn" class="btn-primary">+ Add Crop Article</button>
+        </div>
+
+        <form id="guide-form" class="card form-grid hidden">
+          <h3 id="guide-form-title">Create Crop Article</h3>
+          <input type="hidden" id="guide-id" />
+          <label>Category
+            <select id="guide-category">
+              <option value="cereals">Cereals (अनाज)</option>
+              <option value="pulses">Pulses (दलहन)</option>
+              <option value="vegetables">Vegetables (सब्जियां)</option>
+              <option value="fruits">Fruits (फल)</option>
+              <option value="oilseeds">Oilseeds (तिलहन)</option>
+              <option value="cash_crops">Cash Crops (नकदी फसलें)</option>
+              <option value="spices">Spices (मसाले)</option>
+            </select>
+          </label>
+          <label>Crop Name (English) * <input id="g-name-en" required /></label>
+          <label>Crop Name (Hindi) * <input id="g-name-hi" required /></label>
+          <label>Image URL (Optional) <input id="g-image-url" placeholder="https://..." /></label>
+          <label class="full">Introduction (EN) * <textarea id="g-intro-en" rows="2" required></textarea></label>
+          <label class="full">परिचय (Hindi) * <textarea id="g-intro-hi" rows="2" required></textarea></label>
+          <label>Climate (EN) <textarea id="g-climate-en" rows="2"></textarea></label>
+          <label>जलवायु (HI) <textarea id="g-climate-hi" rows="2"></textarea></label>
+          <label>Soil (EN) <textarea id="g-soil-en" rows="2"></textarea></label>
+          <label>मिट्टी (HI) <textarea id="g-soil-hi" rows="2"></textarea></label>
+          <label>Sowing Season (EN) <input id="g-sowing-en" /></label>
+          <label>बुवाई का समय (HI) <input id="g-sowing-hi" /></label>
+          <label>Seed Requirement (EN) <input id="g-seed-en" /></label>
+          <label>बीज मात्रा (HI) <input id="g-seed-hi" /></label>
+          <label>Cultivation Procedure (EN) <textarea id="g-cult-en" rows="2"></textarea></label>
+          <label>खेती की विधि (HI) <textarea id="g-cult-hi" rows="2"></textarea></label>
+          <label>Fertilizer Guidance (EN) <textarea id="g-fert-en" rows="2"></textarea></label>
+          <label>उर्वरक सलाह (HI) <textarea id="g-fert-hi" rows="2"></textarea></label>
+          <label>Irrigation (EN) <textarea id="g-irr-en" rows="2"></textarea></label>
+          <label>सिंचाई (HI) <textarea id="g-irr-hi" rows="2"></textarea></label>
+          <label>Pest & Disease (EN) <textarea id="g-pest-en" rows="2"></textarea></label>
+          <label>कीट व रोग (HI) <textarea id="g-pest-hi" rows="2"></textarea></label>
+          <label>Harvesting (EN) <input id="g-harvest-en" /></label>
+          <label>कटाई (HI) <input id="g-harvest-hi" /></label>
+          <label>Storage (EN) <input id="g-storage-en" /></label>
+          <label>भंडारण (HI) <input id="g-storage-hi" /></label>
+          <label>Estimated Expense (EN) <input id="g-exp-en" /></label>
+          <label>अनुमानित खर्च (HI) <input id="g-exp-hi" /></label>
+          <label class="checkbox-row full"><input type="checkbox" id="g-published" checked /> Publish immediately to Farmer Android App</label>
+          <div class="form-actions full">
+            <button type="submit" class="btn-primary">Save & Sync Live</button>
+            <button type="button" id="cancel-guide-btn" class="btn-outline">Cancel</button>
+          </div>
+        </form>
+
+        <div id="guides-table-wrap" class="card"></div>
+      </section>
+
+      <!-- 3. Categories -->
+      <section id="sec-categories" class="panel-section hidden">
+        <h1>Crop Categories</h1>
+        <form id="cat-form" class="card form-inline">
+          <input id="cat-id" placeholder="ID (e.g. millets)" required />
+          <input id="cat-en" placeholder="Name (English)" required />
+          <input id="cat-hi" placeholder="नाम (Hindi)" required />
+          <input id="cat-order" type="number" placeholder="Order" value="8" required />
+          <button type="submit" class="btn-primary">Save Category</button>
+        </form>
+        <div id="categories-list" class="card"></div>
+      </section>
+
+      <!-- 4. Schemes -->
+      <section id="sec-schemes" class="panel-section hidden">
+        <h1>Government Schemes Library</h1>
+        <form id="scheme-form" class="card form-grid">
+          <label>Scheme Name (EN) * <input id="s-name-en" required /></label>
+          <label>योजना का नाम (HI) * <input id="s-name-hi" required /></label>
+          <label>State Applicability <input id="s-state" value="All India" required /></label>
+          <label>Official URL <input id="s-url" placeholder="https://pmkisan.gov.in/" required /></label>
+          <label class="full">Description (EN) <textarea id="s-desc-en" rows="2" required></textarea></label>
+          <label class="full">विवरण (HI) <textarea id="s-desc-hi" rows="2" required></textarea></label>
+          <label>Eligibility (EN) <input id="s-elig-en" required /></label>
+          <label>Benefits (EN) <input id="s-ben-en" required /></label>
+          <label>Documents (EN) <input id="s-doc-en" required /></label>
+          <label>Application Process (EN) <input id="s-proc-en" required /></label>
+          <div class="form-actions full"><button type="submit" class="btn-primary">Publish Scheme</button></div>
+        </form>
+        <div id="schemes-list" class="card"></div>
+      </section>
+
+      <!-- 5. Mandi Prices -->
+      <section id="sec-mandi" class="panel-section hidden">
+        <h1>Mandi Prices Management</h1>
+        <form id="mandi-form" class="card form-grid">
+          <label>State <input id="m-state" value="Uttar Pradesh" required /></label>
+          <label>District <input id="m-district" value="Lucknow" required /></label>
+          <label>Mandi Name <input id="m-mandi" required /></label>
+          <label>Crop (EN) <input id="m-crop-en" required /></label>
+          <label>फसल (HI) <input id="m-crop-hi" required /></label>
+          <label>Min ₹/Qtl <input id="m-min" type="number" required /></label>
+          <label>Modal ₹/Qtl <input id="m-modal" type="number" required /></label>
+          <label>Max ₹/Qtl <input id="m-max" type="number" required /></label>
+          <label>Arrival (Qtl) <input id="m-arrival" type="number" value="250" required /></label>
+          <label>Market Date <input id="m-date" value="2026-12-03" required /></label>
+          <div class="form-actions full"><button type="submit" class="btn-primary">Add Mandi Rate</button></div>
+        </form>
+        <div id="mandi-list" class="card"></div>
+      </section>
+
+      <!-- 6. Notifications -->
+      <section id="sec-notifications" class="panel-section hidden">
+        <h1>Farmer Notifications</h1>
+        <form id="notif-form" class="card form-grid">
+          <label>Title (Hindi) * <input id="n-title-hi" required /></label>
+          <label>Title (English) * <input id="n-title-en" required /></label>
+          <label class="full">Body (Hindi) * <textarea id="n-body-hi" rows="2" required></textarea></label>
+          <label class="full">Body (English) * <textarea id="n-body-en" rows="2" required></textarea></label>
+          <div class="form-actions full"><button type="submit" class="btn-primary">Send Notification</button></div>
+        </form>
+        <div id="notifications-list" class="card"></div>
+      </section>
+
+      <!-- 7. Farmers -->
+      <section id="sec-farmers" class="panel-section hidden">
+        <h1>Registered Farmers</h1>
+        <div id="farmers-list" class="card"></div>
+      </section>
+
+      <!-- 8. Complaints -->
+      <section id="sec-complaints" class="panel-section hidden">
+        <h1>Farmer Complaints & Support</h1>
+        <div id="complaints-list" class="card"></div>
+      </section>
+
+      <!-- 9. Settings & Admin Roles -->
+      <section id="sec-settings" class="panel-section hidden">
+        <h1>Application Settings & Admin Roles</h1>
+        <form id="role-form" class="card form-inline">
+          <input id="r-uid" placeholder="User Firebase UID" required />
+          <input id="r-email" placeholder="Admin Email" required />
+          <input id="r-name" placeholder="Display Name" required />
+          <select id="r-role">
+            <option value="content_manager">Content Manager</option>
+            <option value="super_admin">Super Admin</option>
+          </select>
+          <button type="submit" class="btn-primary">Grant Role</button>
+        </form>
+        <div id="admins-list" class="card"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

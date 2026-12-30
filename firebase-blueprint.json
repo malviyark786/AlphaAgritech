@@ -1,0 +1,475 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Registered Indian farmer profile linked to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "farmerName": { "type": "string", "description": "Farmer full name (2-80 chars)." },
+        "mobileNumber": { "type": "string", "description": "10-digit Indian mobile number." },
+        "email": { "type": "string", "description": "Optional Google account email." },
+        "state": { "type": "string", "description": "Indian state name." },
+        "district": { "type": "string", "description": "District name." },
+        "village": { "type": "string", "description": "Village or town name." },
+        "pinCode": { "type": "string", "description": "6-digit Indian PIN code." },
+        "preferredLanguage": { "type": "string", "enum": ["hi", "en", "pa", "mr", "gu", "bn", "te", "ta", "kn", "ml", "or", "as"] },
+        "landArea": { "type": "number", "description": "Optional total farmland area." },
+        "landUnit": { "type": "string", "enum": ["ACRE", "HECTARE", "BIGHA", "GUNTHA", "KANAL", "CENT"] },
+        "cropPreferences": { "type": "array", "description": "Optional preferred crops (max 10)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "farmerName", "mobileNumber", "state", "district", "village", "pinCode", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "FarmPlot": {
+      "title": "FarmPlot",
+      "description": "Individual farm plot owned strictly by one farmer.",
+      "type": "object",
+      "properties": {
+        "plotName": { "type": "string" },
+        "landArea": { "type": "number" },
+        "landUnit": { "type": "string", "enum": ["ACRE", "HECTARE", "BIGHA", "GUNTHA", "KANAL", "CENT"] },
+        "cropName": { "type": "string" },
+        "sowingDate": { "type": "string" },
+        "expectedHarvestDate": { "type": "string" },
+        "harvestQuantityQtl": { "type": "number" },
+        "sellingPricePerQtl": { "type": "number" },
+        "totalExpenses": { "type": "number" },
+        "estimatedIncome": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["plotName", "landArea", "landUnit", "cropName", "sowingDate", "expectedHarvestDate", "harvestQuantityQtl", "sellingPricePerQtl", "totalExpenses", "estimatedIncome", "createdAt", "updatedAt"]
+    },
+    "FarmExpense": {
+      "title": "FarmExpense",
+      "description": "Expense entry tied to a farmer's plot.",
+      "type": "object",
+      "properties": {
+        "plotId": { "type": "string" },
+        "plotName": { "type": "string" },
+        "category": { "type": "string", "enum": ["SEEDS", "FERTILIZER", "IRRIGATION", "LABOR", "MACHINERY", "PESTICIDE", "OTHER"] },
+        "amountInr": { "type": "number" },
+        "dateText": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["plotId", "plotName", "category", "amountInr", "dateText", "createdAt", "updatedAt"]
+    },
+    "FarmActivity": {
+      "title": "FarmActivity",
+      "description": "Crop calendar, fertilizer, and irrigation record for a farmer's plot.",
+      "type": "object",
+      "properties": {
+        "plotId": { "type": "string" },
+        "plotName": { "type": "string" },
+        "activityType": { "type": "string", "enum": ["SOWING", "FERTILIZER", "IRRIGATION", "PEST_CONTROL", "HARVEST", "OTHER"] },
+        "title": { "type": "string" },
+        "dateText": { "type": "string" },
+        "quantityOrDetail": { "type": "string" },
+        "notes": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["plotId", "plotName", "activityType", "title", "dateText", "completed", "createdAt", "updatedAt"]
+    },
+    "SavedCalculation": {
+      "title": "SavedCalculation",
+      "description": "Saved farming calculator result for a farmer.",
+      "type": "object",
+      "properties": {
+        "calculatorType": { "type": "string" },
+        "title": { "type": "string" },
+        "inputsSummary": { "type": "string" },
+        "resultSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["calculatorType", "title", "inputsSummary", "resultSummary", "createdAt"]
+    },
+    "SavedArticle": {
+      "title": "SavedArticle",
+      "description": "Offline bookmarked crop guide reference.",
+      "type": "object",
+      "properties": {
+        "guideId": { "type": "string" },
+        "cropNameEn": { "type": "string" },
+        "cropNameHi": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guideId", "cropNameEn", "cropNameHi", "categoryId", "savedAt"]
+    },
+    "CropCategory": {
+      "title": "CropCategory",
+      "description": "Agricultural crop category managed by Admin Panel.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "iconKey": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameHi", "iconKey", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "CropGuide": {
+      "title": "CropGuide",
+      "description": "Comprehensive bilingual crop cultivation guide synced from Admin Panel.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string" },
+        "cropNameEn": { "type": "string" },
+        "cropNameHi": { "type": "string" },
+        "introductionEn": { "type": "string" },
+        "introductionHi": { "type": "string" },
+        "climateEn": { "type": "string" },
+        "climateHi": { "type": "string" },
+        "soilEn": { "type": "string" },
+        "soilHi": { "type": "string" },
+        "sowingSeasonEn": { "type": "string" },
+        "sowingSeasonHi": { "type": "string" },
+        "seedRequirementEn": { "type": "string" },
+        "seedRequirementHi": { "type": "string" },
+        "cultivationEn": { "type": "string" },
+        "cultivationHi": { "type": "string" },
+        "fertilizerEn": { "type": "string" },
+        "fertilizerHi": { "type": "string" },
+        "irrigationEn": { "type": "string" },
+        "irrigationHi": { "type": "string" },
+        "pestDiseaseEn": { "type": "string" },
+        "pestDiseaseHi": { "type": "string" },
+        "harvestingEn": { "type": "string" },
+        "harvestingHi": { "type": "string" },
+        "storageEn": { "type": "string" },
+        "storageHi": { "type": "string" },
+        "estimatedExpenseEn": { "type": "string" },
+        "estimatedExpenseHi": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "published": { "type": "boolean" },
+        "authorId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["categoryId", "cropNameEn", "cropNameHi", "introductionEn", "introductionHi", "climateEn", "climateHi", "soilEn", "soilHi", "sowingSeasonEn", "sowingSeasonHi", "seedRequirementEn", "seedRequirementHi", "cultivationEn", "cultivationHi", "fertilizerEn", "fertilizerHi", "irrigationEn", "irrigationHi", "pestDiseaseEn", "pestDiseaseHi", "harvestingEn", "harvestingHi", "storageEn", "storageHi", "estimatedExpenseEn", "estimatedExpenseHi", "published", "authorId", "createdAt", "updatedAt"]
+    },
+    "GovernmentScheme": {
+      "title": "GovernmentScheme",
+      "description": "Verified central or state agricultural government scheme.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "descriptionHi": { "type": "string" },
+        "eligibilityEn": { "type": "string" },
+        "eligibilityHi": { "type": "string" },
+        "benefitsEn": { "type": "string" },
+        "benefitsHi": { "type": "string" },
+        "documentsEn": { "type": "string" },
+        "documentsHi": { "type": "string" },
+        "applicationProcessEn": { "type": "string" },
+        "applicationProcessHi": { "type": "string" },
+        "officialUrl": { "type": "string" },
+        "stateApplicability": { "type": "string" },
+        "lastVerifiedDate": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameEn", "nameHi", "descriptionEn", "descriptionHi", "eligibilityEn", "eligibilityHi", "benefitsEn", "benefitsHi", "documentsEn", "documentsHi", "applicationProcessEn", "applicationProcessHi", "officialUrl", "stateApplicability", "lastVerifiedDate", "active", "createdAt", "updatedAt"]
+    },
+    "MandiPrice": {
+      "title": "MandiPrice",
+      "description": "Agricultural mandi price record structured for Agmarknet and eNAM integration.",
+      "type": "object",
+      "properties": {
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "mandiName": { "type": "string" },
+        "cropNameEn": { "type": "string" },
+        "cropNameHi": { "type": "string" },
+        "minPrice": { "type": "number" },
+        "maxPrice": { "type": "number" },
+        "modalPrice": { "type": "number" },
+        "arrivalQtyQtl": { "type": "number" },
+        "marketDate": { "type": "string" },
+        "dataSource": { "type": "string" },
+        "demoData": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["state", "district", "mandiName", "cropNameEn", "cropNameHi", "minPrice", "maxPrice", "modalPrice", "arrivalQtyQtl", "marketDate", "dataSource", "demoData", "active", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Admin-published update or advisory notification for farmers.",
+      "type": "object",
+      "properties": {
+        "titleEn": { "type": "string" },
+        "titleHi": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "bodyHi": { "type": "string" },
+        "category": { "type": "string" },
+        "targetState": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleEn", "titleHi", "bodyEn", "bodyHi", "category", "targetState", "active", "createdAt"]
+    },
+    "StateEntry": {
+      "title": "StateEntry",
+      "description": "Indian state entry managed by Admin Panel.",
+      "type": "object",
+      "properties": {
+        "nameEn": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "code": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["nameEn", "nameHi", "code", "active"]
+    },
+    "DistrictEntry": {
+      "title": "DistrictEntry",
+      "description": "Indian district entry linked to a state.",
+      "type": "object",
+      "properties": {
+        "stateCode": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["stateCode", "nameEn", "nameHi", "latitude", "longitude", "active"]
+    },
+    "CropListing": {
+      "title": "CropListing",
+      "description": "Phase 2 farmer crop marketplace listing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "farmerName": { "type": "string" },
+        "cropName": { "type": "string" },
+        "quantityQtl": { "type": "number" },
+        "expectedPricePerQtl": { "type": "number" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "village": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SOLD", "CLOSED"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "farmerName", "cropName", "quantityQtl", "expectedPricePerQtl", "state", "district", "village", "status", "active", "createdAt", "updatedAt"]
+    },
+    "EquipmentListing": {
+      "title": "EquipmentListing",
+      "description": "Phase 2 farm equipment rental listing.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "equipmentType": { "type": "string", "enum": ["TRACTOR", "HARVESTER", "ROTAVATOR", "CULTIVATOR", "SPRAYER", "THRESHER", "OTHER"] },
+        "title": { "type": "string" },
+        "hourlyRateInr": { "type": "number" },
+        "dailyRateInr": { "type": "number" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "availabilityStatus": { "type": "string", "enum": ["AVAILABLE", "BOOKED", "UNAVAILABLE"] },
+        "contactPhone": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "equipmentType", "title", "hourlyRateInr", "dailyRateInr", "state", "district", "availabilityStatus", "active", "createdAt", "updatedAt"]
+    },
+    "MarketplaceChat": {
+      "title": "MarketplaceChat",
+      "description": "In-app 1-to-1 negotiation chat between buyer and seller for a marketplace listing.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "listingType": { "type": "string", "enum": ["CROP", "EQUIPMENT"] },
+        "listingTitle": { "type": "string" },
+        "listingSummary": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "buyerId": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "participantIds": { "type": "array", "description": "Two participant UIDs [buyerId, sellerId]." },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "dealStatus": { "type": "string", "enum": ["NEGOTIATING", "DEAL_FINALIZED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "listingType", "listingTitle", "listingSummary", "sellerId", "sellerName", "buyerId", "buyerName", "participantIds", "lastMessage", "lastSenderId", "dealStatus", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual immutable message within a marketplace negotiation chat.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "messageType": { "type": "string", "enum": ["TEXT", "DEAL_UPDATE"] },
+        "participantIds": { "type": "array", "description": "Denormalized participant UIDs matching parent chat." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "text", "messageType", "participantIds", "createdAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Farmer support issue or complaint reviewed by Admin Panel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "farmerName": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "RESOLVED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "farmerName", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Application configuration document managed by Super Admin.",
+      "type": "object",
+      "properties": {
+        "mandiDataStatus": { "type": "string" },
+        "defaultLanguage": { "type": "string" },
+        "maintenanceNoticeEn": { "type": "string" },
+        "maintenanceNoticeHi": { "type": "string" },
+        "agmarknetConfigured": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mandiDataStatus", "defaultLanguage", "agmarknetConfigured", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "RBAC admin account record (Super Admin or Content Manager).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "content_manager"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin action audit trail.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetId": { "type": "string" },
+        "summary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/farmer_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/FarmerProfile" },
+      "description": "Farmer profile documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/farm_plots/{plotId}": {
+      "schema": { "$ref": "#/entities/FarmPlot" },
+      "description": "Private farm plots owned by the authenticated farmer."
+    },
+    "/users/{userId}/farm_expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/FarmExpense" },
+      "description": "Private farm expense entries owned by the authenticated farmer."
+    },
+    "/users/{userId}/farm_activities/{activityId}": {
+      "schema": { "$ref": "#/entities/FarmActivity" },
+      "description": "Private crop calendar, irrigation, and fertilizer logs owned by the farmer."
+    },
+    "/users/{userId}/saved_calculations/{calcId}": {
+      "schema": { "$ref": "#/entities/SavedCalculation" },
+      "description": "Private saved farming calculator results."
+    },
+    "/users/{userId}/saved_articles/{guideId}": {
+      "schema": { "$ref": "#/entities/SavedArticle" },
+      "description": "Private bookmarked crop guides for quick offline access."
+    },
+    "/crop_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CropCategory" },
+      "description": "Shared crop categories managed via Admin Panel."
+    },
+    "/crop_guides/{guideId}": {
+      "schema": { "$ref": "#/entities/CropGuide" },
+      "description": "Shared bilingual crop cultivation articles synced live from Admin Panel."
+    },
+    "/government_schemes/{schemeId}": {
+      "schema": { "$ref": "#/entities/GovernmentScheme" },
+      "description": "Verified agricultural government schemes library."
+    },
+    "/mandi_prices/{priceId}": {
+      "schema": { "$ref": "#/entities/MandiPrice" },
+      "description": "Agricultural mandi prices structured for Agmarknet and eNAM integration."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Updates and alerts broadcast to farmers."
+    },
+    "/states/{stateId}": {
+      "schema": { "$ref": "#/entities/StateEntry" },
+      "description": "Indian states directory."
+    },
+    "/districts/{districtId}": {
+      "schema": { "$ref": "#/entities/DistrictEntry" },
+      "description": "Indian districts directory with coordinates for weather."
+    },
+    "/crop_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/CropListing" },
+      "description": "Phase 2 farmer crop marketplace listings."
+    },
+    "/equipment_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/EquipmentListing" },
+      "description": "Phase 2 farm equipment rental listings."
+    },
+    "/marketplace_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/MarketplaceChat" },
+      "description": "In-app negotiation threads between buyer and seller."
+    },
+    "/marketplace_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Immutable chat messages inside a marketplace deal thread."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Farmer support issues and complaints."
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Global platform configuration."
+    },
+    "/admin_users/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role-based access control directory."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable admin audit logs."
+    }
+  }
+}
