@@ -68,7 +68,6 @@ import com.example.i18n.tr
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.FarmerRegistrationScreen
 import com.example.ui.auth.signOutUser
-import com.example.ui.components.AdMobManager
 import com.example.ui.components.KisanAdMobBanner
 import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.CalculatorsScreen
@@ -92,7 +91,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        AdMobManager.initializeAsync(applicationContext)
         setContent {
             KisanMitraTheme {
                 KisanMitraRoot()
@@ -332,6 +330,9 @@ private fun AuthenticatedKisanApp(
                         val adminNotificationsState by viewModel.adminNotifications.collectAsStateWithLifecycle()
                         val adminFarmersState by viewModel.adminFarmers.collectAsStateWithLifecycle()
                         val adminComplaintsState by viewModel.adminComplaints.collectAsStateWithLifecycle()
+                        val adminWeatherDistrict by viewModel.adminWeatherDistrict.collectAsStateWithLifecycle()
+                        val adminWeatherState by viewModel.adminWeatherState.collectAsStateWithLifecycle()
+                        val adminWeatherHubScanState by viewModel.adminWeatherHubScanState.collectAsStateWithLifecycle()
                         AdminPanelScreen(
                             adminRole = adminRole,
                             categories = categories,
@@ -341,6 +342,13 @@ private fun AuthenticatedKisanApp(
                             notificationsState = adminNotificationsState,
                             farmersState = adminFarmersState,
                             complaintsState = adminComplaintsState,
+                            adminWeatherDistrict = adminWeatherDistrict,
+                            adminWeatherState = adminWeatherState,
+                            adminWeatherHubScanState = adminWeatherHubScanState,
+                            onEnsureAdminWeatherLoaded = viewModel::loadAdminWeatherIfNeeded,
+                            onSelectAdminWeatherDistrict = viewModel::selectAdminWeatherDistrict,
+                            onRefreshAdminWeather = viewModel::refreshAdminWeather,
+                            onScanAdminWeatherHubs = viewModel::scanAdminWeatherHubs,
                             onSaveGuide = viewModel::adminSaveCropGuide,
                             onTogglePublish = viewModel::adminToggleGuidePublished,
                             onDeleteGuide = viewModel::adminDeleteCropGuide,

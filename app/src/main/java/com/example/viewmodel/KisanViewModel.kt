@@ -247,6 +247,16 @@ class KisanViewModel(
     private val _weatherState = MutableStateFlow<UiState<DistrictWeatherReport>>(UiState.Loading)
     val weatherState: StateFlow<UiState<DistrictWeatherReport>> = _weatherState.asStateFlow()
 
+    // Admin Weather & Spray Suitability Console
+    private val _adminWeatherDistrict = MutableStateFlow(SeedData.districts.first())
+    val adminWeatherDistrict: StateFlow<DistrictLocation> = _adminWeatherDistrict.asStateFlow()
+
+    private val _adminWeatherState = MutableStateFlow<UiState<DistrictWeatherReport>>(UiState.Loading)
+    val adminWeatherState: StateFlow<UiState<DistrictWeatherReport>> = _adminWeatherState.asStateFlow()
+
+    private val _adminWeatherHubScanState = MutableStateFlow<UiState<List<DistrictWeatherReport>>>(UiState.Success(emptyList()))
+    val adminWeatherHubScanState: StateFlow<UiState<List<DistrictWeatherReport>>> = _adminWeatherHubScanState.asStateFlow()
+
     // Live Device Location & 3-Tier Active Market Location (Device GPS -> Profile Location -> All India)
     private val _deviceLocation = MutableStateFlow<ResolvedDeviceLocation?>(null)
     val deviceLocation: StateFlow<ResolvedDeviceLocation?> = _deviceLocation.asStateFlow()
@@ -282,6 +292,8 @@ class KisanViewModel(
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
     private var weatherJob: Job? = null
+    private var adminWeatherJob: Job? = null
+    private var adminHubScanJob: Job? = null
     private var locationJob: Job? = null
     private var userManuallySelectedDistrict = false
 
@@ -363,6 +375,62 @@ class KisanViewModel(
                 onSuccess = { UiState.Success(it) },
                 onFailure = { UiState.Error(it.localizedMessage ?: "Unable to fetch live weather") }
             )
+        }
+    }
+
+    fun selectAdminWeatherDistrict(district: DistrictLocation) {
+        _adminWeatherDistrict.value = district
+        loadAdminWeather(district, forceRefresh = false)
+    }
+
+    fun refreshAdminWeather() {
+        loadAdminWeather(_adminWeatherDistrict.value, forceRefresh = true)
+    }
+
+    fun loadAdminWeatherIfNeeded() {
+        if (_adminWeatherState.value is UiState.Loading || _adminWeatherState.value is UiState.Error) {
+            loadAdminWeather(_adminWeatherDistrict.value, forceRefresh = false)
+        }
+    }
+
+    private fun loadAdminWeather(district: DistrictLocation, forceRefresh: Boolean) {
+        adminWeatherJob?.cancel()
+        adminWeatherJob = viewModelScope.launch {
+            _adminWeatherState.value = UiState.Loading
+            val res = WeatherClient.fetchDistrictWeather(
+                state = district.state,
+                district = district.district,
+                lat = district.lat,
+                lon = district.lon,
+                forceRefresh = forceRefresh
+            )
+            _adminWeatherState.value = res.fold(
+                onSuccess = { UiState.Success(it) },
+                onFailure = { UiState.Error(it.localizedMessage ?: "Unable to fetch admin district weather") }
+            )
+        }
+    }
+
+    fun scanAdminWeatherHubs(forceRefresh: Boolean = false) {
+        adminHubScanJob?.cancel()
+        adminHubScanJob = viewModelScope.launch {
+            _adminWeatherHubScanState.value = UiState.Loading
+            val priorityHubNames = listOf("Lucknow", "Indore", "Nashik", "Ludhiana", "Jaipur", "Rajkot", "Patna", "Guntur")
+            val selectedHubs = priorityHubNames.mapNotNull { name ->
+                SeedData.districts.firstOrNull { it.district.equals(name, ignoreCase = true) }
+            }.ifEmpty { SeedData.districts.take(8) }
+            val reports = runCatching {
+                WeatherClient.fetchMultiDistrictSnapshots(selectedHubs, forceRefresh = forceRefresh)
+            }.getOrElse { err ->
+                if (err is CancellationException) throw err
+                _adminWeatherHubScanState.value = UiState.Error(err.localizedMessage ?: "Hub weather scan failed")
+                return@launch
+            }
+            if (reports.isEmpty()) {
+                _adminWeatherHubScanState.value = UiState.Error("No live hub weather snapshots could be fetched.")
+            } else {
+                _adminWeatherHubScanState.value = UiState.Success(reports)
+            }
         }
     }
 

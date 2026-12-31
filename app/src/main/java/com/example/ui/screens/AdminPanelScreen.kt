@@ -67,11 +67,13 @@ import com.example.data.firebase.AdminRole
 import com.example.data.model.Complaint
 import com.example.data.model.CropCategory
 import com.example.data.model.CropGuide
+import com.example.data.model.DistrictLocation
 import com.example.data.model.FarmerProfile
 import com.example.data.model.GovernmentScheme
 import com.example.data.model.MandiPrice
 import com.example.data.model.NotificationItem
 import com.example.data.model.UiState
+import com.example.data.weather.DistrictWeatherReport
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.InfoBadge
 import com.example.ui.components.KisanTopBar
@@ -97,6 +99,13 @@ fun AdminPanelScreen(
     notificationsState: UiState<List<NotificationItem>>,
     farmersState: UiState<List<FarmerProfile>>,
     complaintsState: UiState<List<Complaint>>,
+    adminWeatherDistrict: DistrictLocation,
+    adminWeatherState: UiState<DistrictWeatherReport>,
+    adminWeatherHubScanState: UiState<List<DistrictWeatherReport>>,
+    onEnsureAdminWeatherLoaded: () -> Unit,
+    onSelectAdminWeatherDistrict: (DistrictLocation) -> Unit,
+    onRefreshAdminWeather: () -> Unit,
+    onScanAdminWeatherHubs: (Boolean) -> Unit,
     onSaveGuide: (CropGuide, () -> Unit) -> Unit,
     onTogglePublish: (String, Boolean) -> Unit,
     onDeleteGuide: (String) -> Unit,
@@ -224,6 +233,7 @@ fun AdminPanelScreen(
                 Tab(selected = selectedTab == 4, onClick = { selectedTab = 4 }, text = { Text("Alerts (${notifications.size})") })
                 Tab(selected = selectedTab == 5, onClick = { selectedTab = 5 }, text = { Text("Farmers (${farmers.size})") })
                 Tab(selected = selectedTab == 6, onClick = { selectedTab = 6 }, text = { Text("Support (${complaints.size})") })
+                Tab(selected = selectedTab == 7, onClick = { selectedTab = 7 }, text = { Text("Weather & Spray") })
             }
 
             when (selectedTab) {
@@ -692,6 +702,19 @@ fun AdminPanelScreen(
                             }
                         }
                     }
+                }
+
+                7 -> {
+                    AdminWeatherConsoleTab(
+                        selectedDistrict = adminWeatherDistrict,
+                        weatherState = adminWeatherState,
+                        hubScanState = adminWeatherHubScanState,
+                        onEnsureLoaded = onEnsureAdminWeatherLoaded,
+                        onSelectDistrict = onSelectAdminWeatherDistrict,
+                        onRefreshWeather = onRefreshAdminWeather,
+                        onScanAgriHubs = onScanAdminWeatherHubs,
+                        onBroadcastWeatherAlert = { alert -> onPublishNotification(alert) {} }
+                    )
                 }
             }
         }

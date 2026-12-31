@@ -347,6 +347,22 @@ fun WeatherScreen(
                                         WeatherMetric(Icons.Default.WaterDrop, tr(language, "नमी", "Humidity"), "${report.humidityPct}%")
                                         WeatherMetric(Icons.Default.Air, tr(language, "हवा", "Wind"), "${report.windKmh.toInt()} km/h")
                                     }
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Surface(
+                                        color = Color.White.copy(alpha = 0.18f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            text = if (report.isOpenWeatherLive) {
+                                                tr(language, "लाइव डेटा: OpenWeatherMap", "Live Feed: ${report.providerNote}")
+                                            } else {
+                                                tr(language, "लाइव डेटा: IMD अनुकूल पूर्वानुमान", "Live Feed: ${report.providerNote}")
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
