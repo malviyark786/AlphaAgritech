@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -72,6 +73,7 @@ import com.example.data.model.FarmerProfile
 import com.example.data.model.GovernmentScheme
 import com.example.data.model.MandiPrice
 import com.example.data.model.NotificationItem
+import com.example.data.model.Suggestion
 import com.example.data.model.UiState
 import com.example.data.weather.DistrictWeatherReport
 import com.example.ui.components.EmptyStateCard
@@ -99,6 +101,7 @@ fun AdminPanelScreen(
     notificationsState: UiState<List<NotificationItem>>,
     farmersState: UiState<List<FarmerProfile>>,
     complaintsState: UiState<List<Complaint>>,
+    suggestionsState: UiState<List<Suggestion>> = UiState.Success(emptyList()),
     adminWeatherDistrict: DistrictLocation,
     adminWeatherState: UiState<DistrictWeatherReport>,
     adminWeatherHubScanState: UiState<List<DistrictWeatherReport>>,
@@ -118,7 +121,10 @@ fun AdminPanelScreen(
     onDeleteNotification: (String) -> Unit,
     onResolveComplaint: (String, String, String) -> Unit,
     onDeleteComplaint: (String) -> Unit,
+    onUpdateSuggestion: (String, String, String) -> Unit = { _, _, _ -> },
+    onDeleteSuggestion: (String) -> Unit = {},
     onSeedCatalog: () -> Unit,
+    farmServicesTabContent: @Composable () -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -145,6 +151,7 @@ fun AdminPanelScreen(
     val notifications = (notificationsState as? UiState.Success)?.data.orEmpty()
     val farmers = (farmersState as? UiState.Success)?.data.orEmpty()
     val complaints = (complaintsState as? UiState.Success)?.data.orEmpty()
+    val suggestions = (suggestionsState as? UiState.Success)?.data.orEmpty()
 
     val filteredGuides = remember(guides, articleSearchQuery) {
         val q = articleSearchQuery.trim()
@@ -234,6 +241,13 @@ fun AdminPanelScreen(
                 Tab(selected = selectedTab == 5, onClick = { selectedTab = 5 }, text = { Text("Farmers (${farmers.size})") })
                 Tab(selected = selectedTab == 6, onClick = { selectedTab = 6 }, text = { Text("Support (${complaints.size})") })
                 Tab(selected = selectedTab == 7, onClick = { selectedTab = 7 }, text = { Text("Weather & Spray") })
+                Tab(selected = selectedTab == 8, onClick = { selectedTab = 8 }, text = { Text("Farm Services") })
+                Tab(
+                    selected = selectedTab == 9,
+                    onClick = { selectedTab = 9 },
+                    text = { Text("Suggestion Box (${suggestions.size})") },
+                    modifier = Modifier.testTag("admin_tab_suggestion_box")
+                )
             }
 
             when (selectedTab) {
@@ -259,7 +273,7 @@ fun AdminPanelScreen(
                             ) {
                                 AdminMetricCard("Mandi Rates", mandiPrices.size.toString(), Icons.Default.CurrencyRupee, Modifier.weight(1f))
                                 AdminMetricCard("Schemes", schemes.size.toString(), Icons.Default.AccountBalance, Modifier.weight(1f))
-                                AdminMetricCard("Broadcasts", notifications.size.toString(), Icons.Default.Campaign, Modifier.weight(1f))
+                                AdminMetricCard("Suggestions", suggestions.size.toString(), Icons.Default.Lightbulb, Modifier.weight(1f))
                             }
                         }
                         item(key = "admin_quick_actions") {
@@ -714,6 +728,18 @@ fun AdminPanelScreen(
                         onRefreshWeather = onRefreshAdminWeather,
                         onScanAgriHubs = onScanAdminWeatherHubs,
                         onBroadcastWeatherAlert = { alert -> onPublishNotification(alert) {} }
+                    )
+                }
+
+                8 -> {
+                    farmServicesTabContent()
+                }
+
+                9 -> {
+                    AdminSuggestionBoxTab(
+                        suggestionsState = suggestionsState,
+                        onUpdateSuggestion = onUpdateSuggestion,
+                        onDeleteSuggestion = onDeleteSuggestion
                     )
                 }
             }

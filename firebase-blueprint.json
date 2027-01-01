@@ -384,6 +384,247 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actorUid", "actorEmail", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    },
+    "LabourListing": {
+      "title": "LabourListing",
+      "description": "Agricultural labour availability or farmer labour requirement listing.",
+      "type": "object",
+      "properties": {
+        "providerUserId": { "type": "string", "description": "Firebase Auth UID of worker/provider or posting farmer." },
+        "providerName": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["LABOUR_CONNECT"] },
+        "listingMode": { "type": "string", "enum": ["WORKER_AVAILABLE", "LABOUR_REQUIREMENT"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "workCategory": { "type": "string" },
+        "skills": { "type": "array" },
+        "workersCount": { "type": "number" },
+        "workDate": { "type": "string" },
+        "pricingType": { "type": "string", "enum": ["DAILY_WAGE", "PER_ACRE", "NEGOTIABLE"] },
+        "priceAmountInr": { "type": "number" },
+        "pricingUnit": { "type": "string" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "tehsil": { "type": "string" },
+        "village": { "type": "string" },
+        "locationSummary": { "type": "string" },
+        "serviceRadiusKm": { "type": "number" },
+        "contactVisibleOnApproved": { "type": "boolean" },
+        "contactHint": { "type": "string" },
+        "availabilityStatus": { "type": "string", "enum": ["AVAILABLE", "BUSY", "UNAVAILABLE"] },
+        "images": { "type": "array" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "featured": { "type": "boolean" },
+        "sponsored": { "type": "boolean" },
+        "sponsoredLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["providerUserId", "providerName", "serviceCategory", "listingMode", "title", "workCategory", "workersCount", "pricingType", "priceAmountInr", "pricingUnit", "state", "district", "availabilityStatus", "verificationStatus", "featured", "sponsored", "active", "createdAt", "updatedAt"]
+    },
+    "StorageFacility": {
+      "title": "StorageFacility",
+      "description": "Warehouse, cold storage, or grain silo listing for farmers.",
+      "type": "object",
+      "properties": {
+        "providerUserId": { "type": "string" },
+        "providerName": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["STORAGE_FINDER"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "storageCategory": { "type": "string", "enum": ["COLD_STORAGE", "WAREHOUSE", "GRAIN_SILO", "PACKHOUSE"] },
+        "supportedCrops": { "type": "array" },
+        "totalCapacityMt": { "type": "number" },
+        "availableCapacityMt": { "type": "number" },
+        "capacityVerified": { "type": "boolean" },
+        "priceAmountInr": { "type": "number" },
+        "pricingUnit": { "type": "string", "enum": ["PER_QUINTAL_MONTH", "PER_BAG_MONTH", "PER_MT_MONTH", "PER_CRATE_DAY", "NEGOTIABLE"] },
+        "address": { "type": "string" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "tehsil": { "type": "string" },
+        "village": { "type": "string" },
+        "locationSummary": { "type": "string" },
+        "serviceRadiusKm": { "type": "number" },
+        "contactVisibleOnApproved": { "type": "boolean" },
+        "contactHint": { "type": "string" },
+        "availabilityStatus": { "type": "string", "enum": ["AVAILABLE", "LIMITED", "FULL"] },
+        "images": { "type": "array" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "featured": { "type": "boolean" },
+        "sponsored": { "type": "boolean" },
+        "sponsoredLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerUserId", "providerName", "serviceCategory", "title", "storageCategory", "totalCapacityMt", "availableCapacityMt", "capacityVerified", "priceAmountInr", "pricingUnit", "address", "state", "district", "availabilityStatus", "verificationStatus", "featured", "sponsored", "active", "createdAt", "updatedAt"]
+    },
+    "MachineryListing": {
+      "title": "MachineryListing",
+      "description": "Agricultural machinery rental listing with hourly, daily, or per-acre pricing.",
+      "type": "object",
+      "properties": {
+        "providerUserId": { "type": "string" },
+        "providerName": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["MACHINERY_RENTAL"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "machineryCategory": { "type": "string", "enum": ["TRACTOR", "HARVESTER", "ROTAVATOR", "SEED_DRILL", "CULTIVATOR", "SPRAYER", "THRESHER", "OTHER"] },
+        "brandModel": { "type": "string" },
+        "horsepowerOrSpec": { "type": "string" },
+        "ratePerHourInr": { "type": "number" },
+        "ratePerDayInr": { "type": "number" },
+        "ratePerAcreInr": { "type": "number" },
+        "primaryPricingUnit": { "type": "string", "enum": ["PER_HOUR", "PER_DAY", "PER_ACRE"] },
+        "includesOperator": { "type": "boolean" },
+        "includesFuel": { "type": "boolean" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "tehsil": { "type": "string" },
+        "village": { "type": "string" },
+        "locationSummary": { "type": "string" },
+        "serviceRadiusKm": { "type": "number" },
+        "contactVisibleOnApproved": { "type": "boolean" },
+        "contactHint": { "type": "string" },
+        "availabilityStatus": { "type": "string", "enum": ["AVAILABLE", "BOOKED", "UNAVAILABLE"] },
+        "images": { "type": "array" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "featured": { "type": "boolean" },
+        "sponsored": { "type": "boolean" },
+        "sponsoredLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["providerUserId", "providerName", "serviceCategory", "title", "machineryCategory", "ratePerHourInr", "ratePerDayInr", "ratePerAcreInr", "primaryPricingUnit", "includesOperator", "includesFuel", "state", "district", "availabilityStatus", "verificationStatus", "featured", "sponsored", "active", "createdAt", "updatedAt"]
+    },
+    "ServiceProvider": {
+      "title": "ServiceProvider",
+      "description": "Registered agricultural service provider business profile (owner & admin scoped for contact privacy).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "businessName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "serviceCategories": { "type": "array" },
+        "description": { "type": "string" },
+        "state": { "type": "string" },
+        "district": { "type": "string" },
+        "tehsil": { "type": "string" },
+        "village": { "type": "string" },
+        "serviceRadiusKm": { "type": "number" },
+        "businessHours": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "subscriptionPlan": { "type": "string", "enum": ["FREE", "FEATURED", "SPONSORED", "PARTNER"] },
+        "adminNote": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "businessName", "ownerName", "serviceCategories", "state", "district", "verificationStatus", "subscriptionPlan", "active", "createdAt", "updatedAt"]
+    },
+    "ServiceEnquiry": {
+      "title": "ServiceEnquiry",
+      "description": "Farmer-to-provider service enquiry with lifecycle tracking.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["LABOUR_CONNECT", "STORAGE_FINDER", "MACHINERY_RENTAL"] },
+        "listingTitle": { "type": "string" },
+        "farmerUserId": { "type": "string" },
+        "farmerName": { "type": "string" },
+        "farmerPhone": { "type": "string" },
+        "providerUserId": { "type": "string" },
+        "providerName": { "type": "string" },
+        "providerContactShared": { "type": "string" },
+        "farmerLocation": { "type": "string" },
+        "preferredDate": { "type": "string" },
+        "quantityOrDuration": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED", "REJECTED", "CONTACTED", "COMPLETED", "CANCELLED"] },
+        "providerResponse": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "serviceCategory", "listingTitle", "farmerUserId", "farmerName", "providerUserId", "providerName", "message", "status", "createdAt", "updatedAt"]
+    },
+    "SavedService": {
+      "title": "SavedService",
+      "description": "Farmer's saved/favourite Farm Services listing reference.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "listingId": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["LABOUR_CONNECT", "STORAGE_FINDER", "MACHINERY_RENTAL"] },
+        "listingTitle": { "type": "string" },
+        "providerName": { "type": "string" },
+        "locationSummary": { "type": "string" },
+        "priceSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "listingId", "serviceCategory", "listingTitle", "providerName", "createdAt"]
+    },
+    "ServiceCategory": {
+      "title": "ServiceCategory",
+      "description": "Admin-managed Farm Service category and promotional/monetization pricing configuration.",
+      "type": "object",
+      "properties": {
+        "serviceType": { "type": "string", "enum": ["LABOUR_CONNECT", "STORAGE_FINDER", "MACHINERY_RENTAL", "MONETIZATION_PLAN"] },
+        "nameEn": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "descriptionHi": { "type": "string" },
+        "freeListingEnabled": { "type": "boolean" },
+        "featuredListingFeeInr": { "type": "number" },
+        "sponsoredCampaignFeeInr": { "type": "number" },
+        "partnershipPlanFeeInr": { "type": "number" },
+        "promoBannerText": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["serviceType", "nameEn", "nameHi", "freeListingEnabled", "featuredListingFeeInr", "sponsoredCampaignFeeInr", "partnershipPlanFeeInr", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "ServiceReport": {
+      "title": "ServiceReport",
+      "description": "Farmer report for inappropriate or fraudulent Farm Service listings.",
+      "type": "object",
+      "properties": {
+        "reporterUserId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "listingId": { "type": "string" },
+        "serviceCategory": { "type": "string", "enum": ["LABOUR_CONNECT", "STORAGE_FINDER", "MACHINERY_RENTAL"] },
+        "listingTitle": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "REVIEWED", "ACTION_TAKEN", "DISMISSED"] },
+        "adminNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUserId", "reporterName", "listingId", "serviceCategory", "listingTitle", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "Suggestion": {
+      "title": "Suggestion",
+      "description": "Farmer feedback and feature requests submitted via the Suggestion Box tab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "farmerName": { "type": "string" },
+        "farmerLocation": { "type": "string" },
+        "category": { "type": "string", "enum": ["FEATURE_REQUEST", "APP_FEEDBACK", "NEW_CROP_OR_MANDI", "FARM_SERVICES", "BUG_OR_ISSUE", "OTHER"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "UNDER_REVIEW", "PLANNED", "IMPLEMENTED", "DECLINED"] },
+        "adminResponse": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "farmerName", "category", "title", "description", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -470,6 +711,42 @@
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Immutable admin audit logs."
+    },
+    "/labour_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/LabourListing" },
+      "description": "Agricultural labour availability and farmer requirement listings."
+    },
+    "/storage_facilities/{listingId}": {
+      "schema": { "$ref": "#/entities/StorageFacility" },
+      "description": "Warehouse, cold storage, and grain silo listings."
+    },
+    "/machinery_listings/{listingId}": {
+      "schema": { "$ref": "#/entities/MachineryListing" },
+      "description": "Agricultural machinery rental listings."
+    },
+    "/service_providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ServiceProvider" },
+      "description": "Service provider business profiles keyed by user UID."
+    },
+    "/service_enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/ServiceEnquiry" },
+      "description": "Farmer-to-provider service enquiries and status tracking."
+    },
+    "/saved_services/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedService" },
+      "description": "Farmer bookmarked/favourite Farm Services listings."
+    },
+    "/service_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ServiceCategory" },
+      "description": "Admin-managed Farm Service categories and promotional pricing settings."
+    },
+    "/service_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ServiceReport" },
+      "description": "Reported Farm Service listings reviewed by administrators."
+    },
+    "/suggestions/{suggestionId}": {
+      "schema": { "$ref": "#/entities/Suggestion" },
+      "description": "Farmer feedback and feature requests submitted from the Suggestion Box tab."
     }
   }
 }

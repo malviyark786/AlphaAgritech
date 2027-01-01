@@ -24,6 +24,7 @@ const provider = new GoogleAuthProvider();
 let currentUser = null;
 let currentRole = "none";
 let cachedGuides = [];
+let cachedSuggestions = [];
 
 const $ = (id) => document.getElementById(id);
 
@@ -175,6 +176,15 @@ function startRealtimeListeners() {
     }</table>`;
   });
 
+  // Suggestion Box (Feedback & Feature Requests)
+  onSnapshot(collection(db, "suggestions"), (snap) => {
+    cachedSuggestions = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    $("kpi-suggestions").textContent = cachedSuggestions.filter((s) => s.status === "NEW").length;
+    renderSuggestionsTable();
+  });
+
   // Audit logs
   onSnapshot(collection(db, "audit_logs"), (snap) => {
     const rows = snap.docs.map((d) => d.data()).slice(0, 12);
@@ -196,6 +206,53 @@ function renderGuidesTable() {
     </tr>`).join("")
   }</table>`;
 }
+
+function renderSuggestionsTable() {
+  const filterVal = $("suggestions-status-filter")?.value || "ALL";
+  const rows = filterVal === "ALL"
+    ? cachedSuggestions
+    : cachedSuggestions.filter((s) => s.status === filterVal);
+  if (rows.length === 0) {
+    $("suggestions-list").innerHTML = `<p class="muted">No farmer suggestions match this filter yet.</p>`;
+    return;
+  }
+  const statuses = [
+    { key: "NEW", label: "New" },
+    { key: "UNDER_REVIEW", label: "Under Review" },
+    { key: "PLANNED", label: "Planned" },
+    { key: "IMPLEMENTED", label: "Implemented" },
+    { key: "DECLINED", label: "Declined" }
+  ];
+  $("suggestions-list").innerHTML = `<table><tr><th>Farmer</th><th>Category</th><th>Suggestion</th><th>Status (1-Click)</th><th>Admin Notes / Reply</th><th>Actions</th></tr>${
+    rows.map((s) => {
+      const safeId = escapeHtml(s.id);
+      return `<tr>
+        <td><strong>${escapeHtml(s.farmerName)}</strong><br/><small class="muted">${escapeHtml(s.farmerLocation || "")}</small></td>
+        <td>${escapeHtml(s.category)}</td>
+        <td><strong>${escapeHtml(s.title)}</strong><br/><small>${escapeHtml(s.description)}</small></td>
+        <td>
+          <div class="status-pills" role="group" aria-label="Update suggestion status">
+            ${statuses.map((st) => {
+              const activeCls = s.status === st.key ? `active status-${st.key.toLowerCase()}` : "";
+              return `<button type="button" class="status-pill ${activeCls}" onclick="window.setSuggestionStatus('${safeId}', '${st.key}')">${st.label}</button>`;
+            }).join("")}
+          </div>
+        </td>
+        <td>
+          <div class="note-editor">
+            <textarea id="sug-reply-${safeId}" rows="2" maxlength="1000" placeholder="Add admin note or reply to farmer...">${escapeHtml(s.adminResponse || "")}</textarea>
+            <button type="button" class="btn-primary btn-sm" onclick="window.saveSuggestionNote('${safeId}')">Save Note</button>
+          </div>
+        </td>
+        <td>
+          <button type="button" class="btn-danger" onclick="window.deleteSuggestion('${safeId}')">Delete</button>
+        </td>
+      </tr>`;
+    }).join("")
+  }</table>`;
+}
+
+$("suggestions-status-filter")?.addEventListener("change", renderSuggestionsTable);
 
 // Crop Guide CRUD Handlers
 $("new-guide-btn").addEventListener("click", () => {
@@ -264,6 +321,41 @@ window.resolveComplaint = async (id) => {
     updatedAt: serverTimestamp()
   });
   showToast("Complaint marked resolved");
+};
+
+window.setSuggestionStatus = async (id, status) => {
+  const existing = cachedSuggestions.find((x) => x.id === id);
+  if (existing && existing.status === status) return;
+  const replyEl = document.getElementById(`sug-reply-${id}`);
+  const reply = replyEl ? replyEl.value.trim().slice(0, 1000) : (existing?.adminResponse || "");
+  await updateDoc(doc(db, "suggestions", id), {
+    status,
+    adminResponse: reply || null,
+    updatedAt: serverTimestamp()
+  });
+  await logAudit("UPDATE_SUGGESTION_STATUS", "suggestions", id, `status=${status}`);
+  showToast(`Status updated to ${status.replace("_", " ")}`);
+};
+
+window.saveSuggestionNote = async (id) => {
+  const existing = cachedSuggestions.find((x) => x.id === id);
+  const status = existing?.status || "NEW";
+  const replyEl = document.getElementById(`sug-reply-${id}`);
+  const reply = replyEl ? replyEl.value.trim().slice(0, 1000) : "";
+  await updateDoc(doc(db, "suggestions", id), {
+    status,
+    adminResponse: reply || null,
+    updatedAt: serverTimestamp()
+  });
+  await logAudit("UPDATE_SUGGESTION_NOTE", "suggestions", id, `status=${status}, noteLength=${reply.length}`);
+  showToast("Admin note saved & synced!");
+};
+
+window.deleteSuggestion = async (id) => {
+  if (!confirm("Delete this farmer suggestion?")) return;
+  await deleteDoc(doc(db, "suggestions", id));
+  await logAudit("DELETE_SUGGESTION", "suggestions", id, "Deleted suggestion");
+  showToast("Suggestion deleted");
 };
 
 $("guide-form").addEventListener("submit", async (e) => {

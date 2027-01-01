@@ -22,7 +22,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Agriculture
 import androidx.compose.material.icons.filled.Build
@@ -32,12 +34,15 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CurrencyRupee
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Warehouse
+import coil.compose.AsyncImage
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -127,14 +132,13 @@ fun HomeDashboardScreen(
     onOpenBuySell: () -> Unit,
     onOpenEquipment: () -> Unit,
     onOpenShops: () -> Unit,
-    onOpenEducation: () -> Unit
+    onOpenEducation: () -> Unit,
+    onOpenFarmServicesHub: () -> Unit = {},
+    onOpenLabourConnect: () -> Unit = {},
+    onOpenStorageFinder: () -> Unit = {},
+    onOpenMachineryRental: () -> Unit = {}
 ) {
     val isEn = language == AppLanguage.EN
-    val today = remember { todayIsoDate() }
-
-    val upcomingActivities = remember(farmActivities) {
-        FarmAdvisoryEngine.prioritizeUpcomingActivities(farmActivities).take(2)
-    }
 
     val topMandiHighlights = remember(mandiPrices, activeLocation, farmPlots, profile?.cropPreferences) {
         if (mandiPrices.isEmpty()) emptyList()
@@ -156,18 +160,15 @@ fun HomeDashboardScreen(
     }
 
     val rows = remember(
-        onOpenMandi, onOpenWeather, onOpenCrops, onOpenMyFarm, onOpenCalculators,
-        onOpenSchemes, onOpenBuySell, onOpenEquipment, onOpenShops, onOpenEducation
+        onOpenMandi, onOpenWeather, onOpenCrops, onOpenCalculators,
+        onOpenSchemes, onOpenShops, onOpenEducation
     ) {
         listOf(
             DashboardFeatureCard("card_mandi", "आज का मंडी भाव", "Today's Mandi Prices", "भाव तुलना व खोज", "Compare & search rates", Icons.Default.CurrencyRupee, HarvestGoldContainer, DeepAmber, onOpenMandi),
             DashboardFeatureCard("card_weather", "मौसम व स्प्रे सलाह", "Weather & Spray", "स्प्रे समय + 7-दिन", "Spray timing + 7-day", Icons.Default.Cloud, SkyBlueContainer, SkyBlue, onOpenWeather),
             DashboardFeatureCard("card_crops", "फसल जानकारी", "Crop Information", "प्रमाणित ICAR गाइड", "Certified ICAR guides", Icons.Default.Eco, MintSurface, ForestGreen, onOpenCrops),
-            DashboardFeatureCard("card_myfarm", "मेरा खेत", "My Farm", "खर्च, उपज व रिमाइंडर", "Plots, profit & reminders", Icons.Default.Agriculture, MintSurface, FieldGreen, onOpenMyFarm),
             DashboardFeatureCard("card_calculators", "कृषि कैलकुलेटर", "Farming Calculators", "सीधे खेत में सहेजें", "7 smart calculators", Icons.Default.Calculate, HarvestGoldContainer, HarvestGold, onOpenCalculators),
             DashboardFeatureCard("card_schemes", "सरकारी योजनाएं", "Government Schemes", "राज्य व श्रेणी फ़िल्टर", "State & eligibility guide", Icons.Default.AccountBalance, SkyBlueContainer, SkyBlue, onOpenSchemes),
-            DashboardFeatureCard("card_buysell", "फसल खरीद-बिक्री", "Buy & Sell Crops", "नज़दीकी पहले • 1-से-1", "Nearby first • 1-to-1", Icons.Default.SwapHoriz, MintSurface, ForestGreen, onOpenBuySell),
-            DashboardFeatureCard("card_equipment", "कृषि यंत्र किराया", "Equipment Rental", "ट्रैक्टर, थ्रेशर, रोटावेटर", "Machinery directory", Icons.Default.Build, HarvestGoldContainer, DeepAmber, onOpenEquipment),
             DashboardFeatureCard("card_shops", "कृषि दुकानें व केंद्र", "Agricultural Shops", "KVK, PMKSK, बीज केंद्र", "KVK, PMKSK & input hubs", Icons.Default.Storefront, SkyBlueContainer, SkyBlue, onOpenShops),
             DashboardFeatureCard("card_education", "किसान शिक्षा", "Farmer Education", "आधुनिक खेती के टिप्स", "Step-by-step practices", Icons.Default.School, MintSurface, FieldGreen, onOpenEducation)
         ).chunked(2)
@@ -391,19 +392,7 @@ fun HomeDashboardScreen(
             }
         }
 
-        // 3. Personalized My Farm & Crop Stage Reminders Snapshot
-        item(key = "home_farm_snapshot") {
-            HomeFarmSnapshotCard(
-                language = language,
-                todayIso = today,
-                plots = farmPlots,
-                upcomingActivities = upcomingActivities,
-                onToggleActivity = onToggleActivity,
-                onOpenMyFarm = onOpenMyFarm
-            )
-        }
-
-        // 4. Nearby Mandi Rates Quick Ticker
+        // 3. Nearby Mandi Rates Quick Ticker
         if (topMandiHighlights.isNotEmpty()) {
             item(key = "home_mandi_ticker") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -480,10 +469,10 @@ fun HomeDashboardScreen(
             }
         }
 
-        // 5. All 10 Farmer Service Cards (2-column responsive grid)
+        // 4. Quick-Access Farmer Services (2-column responsive grid)
         item(key = "services_header") {
             SectionHeader(
-                title = tr(language, "किसान सेवाएं (सभी 10 मॉड्यूल)", "Farmer Services"),
+                title = tr(language, "किसान सेवाएं", "Farmer Services"),
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
@@ -503,10 +492,20 @@ fun HomeDashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                if (pair.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
             }
+        }
+
+        // 5. Farm Services Section (Labour Connect, Storage Finder, Machinery Rental, Equipment Rental, Buy & Sell)
+        item(key = "farm_services_home_section") {
+            FarmServicesHomeSection(
+                language = language,
+                onViewAll = onOpenFarmServicesHub,
+                onOpenLabour = onOpenLabourConnect,
+                onOpenStorage = onOpenStorageFinder,
+                onOpenMachinery = onOpenMachineryRental,
+                onOpenEquipment = onOpenEquipment,
+                onOpenBuySell = onOpenBuySell
+            )
         }
 
         // 6. Recent Updates & Admin Notifications
@@ -561,180 +560,6 @@ fun HomeDashboardScreen(
                             )
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeFarmSnapshotCard(
-    language: AppLanguage,
-    todayIso: String,
-    plots: List<FarmPlot>,
-    upcomingActivities: List<FarmActivity>,
-    onToggleActivity: (String, Boolean) -> Unit,
-    onOpenMyFarm: () -> Unit
-) {
-    val isEn = language == AppLanguage.EN
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .testTag("home_farm_snapshot_card"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MintSurface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.Agriculture, contentDescription = null, tint = ForestGreen, modifier = Modifier.size(20.dp))
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = tr(language, "मेरे खेत व फसल रिमाइंडर", "My Farm & Stage Reminders"),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (plots.isEmpty()) {
-                                tr(language, "खेत जोड़ें और स्वचालित फसल चरण सलाह पाएं", "Add a plot to get automatic crop stage alerts")
-                            } else {
-                                val totalProfit = plots.sumOf { it.netProfit }
-                                tr(
-                                    language,
-                                    "${plots.size} सक्रिय खेत • अनुमानित लाभ ${FarmingCalculatorEngine.formatInr(totalProfit)}",
-                                    "${plots.size} active plots • Est. profit ${FarmingCalculatorEngine.formatInr(totalProfit)}"
-                                )
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ForestGreen,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                TextButton(onClick = onOpenMyFarm, modifier = Modifier.testTag("home_farm_open_btn")) {
-                    Text(tr(language, "खोलें", "Open"))
-                }
-            }
-
-            // Show current stage pill for the latest plot if available
-            val latestPlot = plots.firstOrNull()
-            if (latestPlot != null) {
-                val stage = FarmAdvisoryEngine.describeCropStage(latestPlot, todayIso)
-                if (stage != null) {
-                    Surface(
-                        color = MintSurface,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "${latestPlot.plotName} (${latestPlot.cropName}) • ${if (isEn) stage.stageTitleEn else stage.stageTitleHi}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ForestGreen,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${tr(language, "अगला कार्य", "Next")}: ${if (isEn) stage.nextMilestoneEn else stage.nextMilestoneHi}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = ForestGreen.copy(alpha = 0.85f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (upcomingActivities.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    upcomingActivities.forEach { act ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(
-                                    onClick = { onToggleActivity(act.id, !act.completed) },
-                                    modifier = Modifier.testTag("home_toggle_act_${act.id}")
-                                ) {
-                                    Icon(
-                                        imageVector = if (act.completed) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                        contentDescription = "Mark task done",
-                                        tint = if (act.completed) FieldGreen else ForestGreen
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = act.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${act.plotName} • ${act.dateText}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                InfoBadge(
-                                    text = act.activityType,
-                                    containerColor = HarvestGoldContainer,
-                                    contentColor = DeepAmber
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
-                        }
-                    }
-                }
-            } else if (plots.isEmpty()) {
-                Surface(
-                    color = MintSurface,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onOpenMyFarm)
-                ) {
-                    Text(
-                        text = tr(
-                            language,
-                            "+ अपना पहला खेत जोड़ें और बुवाई से कटाई तक ऑटो रिमाइंडर शुरू करें",
-                            "+ Add your first crop plot to unlock auto stage reminders & profit tracking"
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ForestGreen,
-                        modifier = Modifier.padding(12.dp)
-                    )
                 }
             }
         }
@@ -797,3 +622,391 @@ private fun DashboardTile(
         }
     }
 }
+
+@Immutable
+private data class FarmServiceHomeCardSpec(
+    val id: String,
+    val titleHi: String,
+    val titleEn: String,
+    val descHi: String,
+    val descEn: String,
+    val ctaHi: String,
+    val ctaEn: String,
+    val icon: ImageVector,
+    val drawableRes: Int? = null,
+    val accentBg: Color = MintSurface,
+    val accentTint: Color = ForestGreen,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun FarmServicesHomeSection(
+    language: AppLanguage,
+    onViewAll: () -> Unit,
+    onOpenLabour: () -> Unit,
+    onOpenStorage: () -> Unit,
+    onOpenMachinery: () -> Unit,
+    onOpenEquipment: () -> Unit,
+    onOpenBuySell: () -> Unit
+) {
+    val isEn = language == AppLanguage.EN
+    val cards = remember(onOpenLabour, onOpenStorage, onOpenMachinery, onOpenEquipment, onOpenBuySell) {
+        listOf(
+            FarmServiceHomeCardSpec(
+                id = "home_farm_service_labour",
+                titleHi = "कृषि श्रमिक सेवा",
+                titleEn = "Labour Connect",
+                descHi = "खेत के काम के लिए अनुभवी श्रमिक खोजें या आवश्यकता पोस्ट करें।",
+                descEn = "Find agricultural workers and connect with farm labour providers.",
+                ctaHi = "श्रमिक खोजें →",
+                ctaEn = "Find Workers →",
+                icon = Icons.Default.Groups,
+                drawableRes = R.drawable.img_service_labour_1798745938283,
+                onClick = onOpenLabour
+            ),
+            FarmServiceHomeCardSpec(
+                id = "home_farm_service_storage",
+                titleHi = "भंडारण व कोल्ड स्टोरेज",
+                titleEn = "Storage Finder",
+                descHi = "नज़दीकी गोदाम और कोल्ड स्टोरेज सुविधाएं व शुल्क देखें।",
+                descEn = "Find nearby warehouses and cold storage facilities.",
+                ctaHi = "भंडारण देखें →",
+                ctaEn = "Find Storage →",
+                icon = Icons.Default.Warehouse,
+                drawableRes = R.drawable.img_service_storage_1798745938833,
+                onClick = onOpenStorage
+            ),
+            FarmServiceHomeCardSpec(
+                id = "home_farm_service_machinery",
+                titleHi = "कृषि मशीनरी किराया",
+                titleEn = "Machinery Rental",
+                descHi = "ट्रैक्टर, हार्वेस्टर, रोटावेटर व अन्य उपकरण किराए पर लें।",
+                descEn = "Find and rent agricultural machinery near your farm.",
+                ctaHi = "मशीनरी देखें →",
+                ctaEn = "Explore Machinery →",
+                icon = Icons.Default.Agriculture,
+                drawableRes = R.drawable.img_service_machinery_1798745938696,
+                onClick = onOpenMachinery
+            ),
+            FarmServiceHomeCardSpec(
+                id = "home_farm_service_equipment",
+                titleHi = "कृषि यंत्र किराया",
+                titleEn = "Equipment Rental",
+                descHi = "स्थानीय किसानों से ट्रैक्टर, थ्रेशर व उपकरण सीधे किराए पर लें।",
+                descEn = "Rent local farm tools and equipment directly via 1-to-1 chat.",
+                ctaHi = "यंत्र किराया →",
+                ctaEn = "Browse Rentals →",
+                icon = Icons.Default.Build,
+                drawableRes = null,
+                accentBg = HarvestGoldContainer,
+                accentTint = DeepAmber,
+                onClick = onOpenEquipment
+            ),
+            FarmServiceHomeCardSpec(
+                id = "home_farm_service_buysell",
+                titleHi = "फसल खरीद-बिक्री",
+                titleEn = "Buy & Sell Crops",
+                descHi = "नज़दीकी किसानों और खरीदारों से सीधे 1-से-1 चैट में फसल खरीदें या बेचें।",
+                descEn = "Buy or sell crops directly with nearby farmers via 1-to-1 chat.",
+                ctaHi = "खरीद-बिक्री देखें →",
+                ctaEn = "Trade Crops →",
+                icon = Icons.Default.SwapHoriz,
+                drawableRes = null,
+                accentBg = MintSurface,
+                accentTint = ForestGreen,
+                onClick = onOpenBuySell
+            )
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .testTag("home_farm_services_section"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = tr(language, "कृषि सेवाएं", "Farm Services"),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ForestGreen
+                )
+                Text(
+                    text = tr(
+                        language,
+                        "अपनी खेती की गतिविधियों के लिए आवश्यक सेवाएं खोजें।",
+                        "Find the services you need for your farming activities."
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = onViewAll,
+                modifier = Modifier.testTag("home_farm_services_view_all_btn")
+            ) {
+                Text(
+                    text = tr(language, "सभी देखें", "View All"),
+                    fontWeight = FontWeight.Bold,
+                    color = FieldGreen
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = tr(language, "सभी सेवाएं देखें", "View all farm services"),
+                    tint = FieldGreen,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            if (maxWidth >= 560.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        cards.take(3).forEach { spec ->
+                            FarmServiceHomeCard(
+                                spec = spec,
+                                isEn = isEn,
+                                compactHorizontal = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        cards.drop(3).forEach { spec ->
+                            FarmServiceHomeCard(
+                                spec = spec,
+                                isEn = isEn,
+                                compactHorizontal = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FarmServiceHomeCard(
+                            spec = cards[0],
+                            isEn = isEn,
+                            compactHorizontal = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FarmServiceHomeCard(
+                            spec = cards[1],
+                            isEn = isEn,
+                            compactHorizontal = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        FarmServiceHomeCard(
+                            spec = cards[2],
+                            isEn = isEn,
+                            compactHorizontal = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        FarmServiceHomeCard(
+                            spec = cards[3],
+                            isEn = isEn,
+                            compactHorizontal = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    FarmServiceHomeCard(
+                        spec = cards[4],
+                        isEn = isEn,
+                        compactHorizontal = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FarmServiceHomeCard(
+    spec: FarmServiceHomeCardSpec,
+    isEn: Boolean,
+    compactHorizontal: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = spec.onClick)
+            .testTag(spec.id),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        border = BorderStroke(1.dp, FieldGreen.copy(alpha = 0.25f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        if (compactHorizontal) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FarmServiceCardMedia(
+                    spec = spec,
+                    isEn = isEn,
+                    modifier = Modifier
+                        .size(width = 112.dp, height = 88.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                    badgeSize = 28.dp,
+                    iconSize = 16.dp
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (isEn) spec.titleEn else spec.titleHi,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = ForestGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isEn) spec.descEn else spec.descHi,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        color = MintSurface,
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            text = if (isEn) spec.ctaEn else spec.ctaHi,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = ForestGreen,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                FarmServiceCardMedia(
+                    spec = spec,
+                    isEn = isEn,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(104.dp),
+                    badgeSize = 32.dp,
+                    iconSize = 18.dp
+                )
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = if (isEn) spec.titleEn else spec.titleHi,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ForestGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (isEn) spec.descEn else spec.descHi,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FarmServiceCardMedia(
+    spec: FarmServiceHomeCardSpec,
+    isEn: Boolean,
+    modifier: Modifier,
+    badgeSize: androidx.compose.ui.unit.Dp,
+    iconSize: androidx.compose.ui.unit.Dp
+) {
+    Box(modifier = modifier) {
+        if (spec.drawableRes != null) {
+            AsyncImage(
+                model = spec.drawableRes,
+                contentDescription = if (isEn) spec.titleEn else spec.titleHi,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .size(badgeSize)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.94f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = spec.icon,
+                    contentDescription = null,
+                    tint = ForestGreen,
+                    modifier = Modifier.size(iconSize)
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                spec.accentBg,
+                                spec.accentTint.copy(alpha = 0.22f)
+                            )
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.92f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = spec.icon,
+                        contentDescription = if (isEn) spec.titleEn else spec.titleHi,
+                        tint = spec.accentTint,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+

@@ -324,6 +324,50 @@ data class Complaint(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+enum class SuggestionCategory(val labelHi: String, val labelEn: String) {
+    FEATURE_REQUEST("नई सुविधा अनुरोध", "Feature Request"),
+    APP_FEEDBACK("ऐप प्रतिक्रिया", "App Feedback"),
+    NEW_CROP_OR_MANDI("नई फसल / मंडी", "New Crop / Mandi"),
+    FARM_SERVICES("कृषि सेवाएं", "Farm Services"),
+    BUG_OR_ISSUE("त्रुटि / समस्या", "Bug / Issue"),
+    OTHER("अन्य सुझाव", "Other");
+
+    companion object {
+        fun fromRaw(raw: String): SuggestionCategory =
+            entries.firstOrNull { it.name == raw } ?: OTHER
+    }
+}
+
+enum class SuggestionStatus(val labelHi: String, val labelEn: String) {
+    NEW("नया सुझाव", "New"),
+    UNDER_REVIEW("समीक्षाधीन", "Under Review"),
+    PLANNED("योजना में", "Planned"),
+    IMPLEMENTED("लागू किया गया", "Implemented"),
+    DECLINED("अस्वीकृत", "Declined");
+
+    companion object {
+        fun fromRaw(raw: String): SuggestionStatus =
+            entries.firstOrNull { it.name == raw } ?: NEW
+    }
+}
+
+@Immutable
+@Keep
+@IgnoreExtraProperties
+data class Suggestion(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val farmerName: String = "",
+    val farmerLocation: String? = null,
+    val category: String = SuggestionCategory.FEATURE_REQUEST.name,
+    val title: String = "",
+    val description: String = "",
+    val status: String = SuggestionStatus.NEW.name,
+    val adminResponse: String? = null,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 @Immutable
 @Keep
 @IgnoreExtraProperties

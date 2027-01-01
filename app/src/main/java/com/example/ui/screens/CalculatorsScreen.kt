@@ -57,10 +57,13 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.FarmActivity
 import com.example.data.model.FarmExpense
 import com.example.data.model.FarmPlot
+import com.example.data.model.MandiPrice
 import com.example.data.model.SavedCalculation
 import com.example.data.model.UiState
+import com.example.domain.ActiveMarketLocation
 import com.example.domain.FarmingCalculatorEngine
 import com.example.domain.LandUnit
+import com.example.domain.MarketLocationSource
 import com.example.i18n.AppLanguage
 import com.example.i18n.tr
 import com.example.ui.components.EmptyStateCard
@@ -73,6 +76,7 @@ import com.example.ui.theme.MintSurface
 import java.util.Locale
 
 private enum class CalculatorTab(val titleHi: String, val titleEn: String) {
+    REVENUE_PROFIT("आय व लाभ", "Revenue & Profit"),
     LAND("भूमि इकाई", "Land Area"),
     SEED("बीज मात्रा", "Seed"),
     FERTILIZER("खाद / NPK", "Fertilizer"),
@@ -100,6 +104,7 @@ private sealed interface CalculatorFarmDraft {
     data class PlotDraft(
         val landArea: Double,
         val landUnit: LandUnit,
+        val cropName: String = "",
         val harvestQuantityQtl: Double = 0.0,
         val sellingPricePerQtl: Double = 0.0,
         val totalExpenses: Double = 0.0,
@@ -112,6 +117,8 @@ fun CalculatorsScreen(
     language: AppLanguage,
     savedCalcsState: UiState<List<SavedCalculation>>,
     farmPlots: List<FarmPlot> = emptyList(),
+    mandiPrices: List<MandiPrice> = emptyList(),
+    activeLocation: ActiveMarketLocation = ActiveMarketLocation(source = MarketLocationSource.ALL_INDIA),
     onSaveCalculation: (SavedCalculation) -> Unit,
     onDeleteCalculation: (String) -> Unit,
     onLogExpenseToFarm: (FarmExpense, () -> Unit) -> Unit = { _, done -> done() },
@@ -120,7 +127,7 @@ fun CalculatorsScreen(
     onBack: () -> Unit
 ) {
     val isEn = language == AppLanguage.EN
-    var activeTab by remember { mutableStateOf(CalculatorTab.LAND) }
+    var activeTab by remember { mutableStateOf(CalculatorTab.REVENUE_PROFIT) }
     var selectedUnit by remember { mutableStateOf(LandUnit.ACRE) }
     var activeDraft by remember { mutableStateOf<CalculatorFarmDraft?>(null) }
 
@@ -129,7 +136,7 @@ fun CalculatorsScreen(
     Scaffold(
         topBar = {
             KisanTopBar(
-                title = tr(language, "कृषि कैलकुलेटर (7 उपकरण)", "Farming Calculators"),
+                title = tr(language, "कृषि कैलकुलेटर (8 उपकरण)", "Farming Calculators"),
                 subtitle = tr(language, "गणना सीधे 'मेरा खेत' में सहेजें", "Send results directly to My Farm"),
                 onBack = onBack
             )
@@ -183,6 +190,26 @@ fun CalculatorsScreen(
                 }
 
                 when (activeTab) {
+                    CalculatorTab.REVENUE_PROFIT -> item {
+                        CropRevenueProfitCard(
+                            language = language,
+                            unit = selectedUnit,
+                            mandiPrices = mandiPrices,
+                            activeLocation = activeLocation,
+                            onSave = onSaveCalculation,
+                            onPushPlotToFarm = { cropName, landArea, landUnit, harvestQty, pricePerQtl, totalExp, notes ->
+                                activeDraft = CalculatorFarmDraft.PlotDraft(
+                                    landArea = landArea,
+                                    landUnit = landUnit,
+                                    cropName = cropName,
+                                    harvestQuantityQtl = harvestQty,
+                                    sellingPricePerQtl = pricePerQtl,
+                                    totalExpenses = totalExp,
+                                    notes = notes
+                                )
+                            }
+                        )
+                    }
                     CalculatorTab.LAND -> item {
                         LandConverterCard(language, selectedUnit, onSaveCalculation) { draft -> activeDraft = draft }
                     }
@@ -404,7 +431,7 @@ private fun SendToMyFarmDialog(
 
         is CalculatorFarmDraft.PlotDraft -> {
             var plotName by remember { mutableStateOf("") }
-            var cropName by remember { mutableStateOf("") }
+            var cropName by remember(draft) { mutableStateOf(draft.cropName) }
             var err by remember { mutableStateOf<String?>(null) }
 
             AlertDialog(

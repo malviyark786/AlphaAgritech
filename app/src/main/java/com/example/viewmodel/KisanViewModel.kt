@@ -27,6 +27,7 @@ import com.example.data.model.NotificationItem
 import com.example.data.model.SavedArticle
 import com.example.data.model.SavedCalculation
 import com.example.data.model.SeedData
+import com.example.data.model.Suggestion
 import com.example.data.model.UiState
 import com.example.data.weather.DistrictWeatherReport
 import com.example.data.weather.WeatherClient
@@ -197,6 +198,10 @@ class KisanViewModel(
         }
         .toSafeUiState("chat_messages")
 
+    // Farmer Suggestion Box
+    val mySuggestions: StateFlow<UiState<List<Suggestion>>> =
+        repository.observeMySuggestions(currentUserId).toSafeUiState("my_suggestions")
+
     // Admin Streams (Only activated when adminRole != NONE)
     val adminCropGuides: StateFlow<UiState<List<CropGuide>>> = _adminRole
         .flatMapLatest { role ->
@@ -218,6 +223,13 @@ class KisanViewModel(
             else adminRepository.observeAllComplaintsAdmin(currentUserId)
         }
         .toSafeUiState("admin_complaints")
+
+    val adminSuggestions: StateFlow<UiState<List<Suggestion>>> = _adminRole
+        .flatMapLatest { role ->
+            if (role == AdminRole.NONE) flowOf(emptyList())
+            else adminRepository.observeAllSuggestionsAdmin(currentUserId)
+        }
+        .toSafeUiState("admin_suggestions")
 
     val adminSchemes: StateFlow<UiState<List<GovernmentScheme>>> = _adminRole
         .flatMapLatest { role ->
@@ -730,6 +742,46 @@ class KisanViewModel(
         }
     }
 
+    fun submitSuggestion(
+        farmerName: String,
+        farmerLocation: String,
+        category: String,
+        title: String,
+        description: String,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val res = repository.submitSuggestion(
+                farmerName = farmerName,
+                farmerLocation = farmerLocation,
+                category = category,
+                title = title,
+                description = description
+            )
+            _statusMessage.value = if (res.isSuccess) {
+                onDone()
+                if (language.value == AppLanguage.EN) {
+                    "Thank you! Your suggestion has been submitted."
+                } else {
+                    "धन्यवाद! आपका सुझाव सफलतापूर्वक भेज दिया गया है।"
+                }
+            } else {
+                res.exceptionOrNull()?.localizedMessage ?: "Failed to submit suggestion"
+            }
+        }
+    }
+
+    fun deleteMySuggestion(suggestionId: String) {
+        viewModelScope.launch {
+            val res = repository.deleteSuggestion(suggestionId)
+            _statusMessage.value = if (res.isSuccess) {
+                if (language.value == AppLanguage.EN) "Suggestion removed" else "सुझाव हटाया गया"
+            } else {
+                res.exceptionOrNull()?.localizedMessage ?: "Failed to remove suggestion"
+            }
+        }
+    }
+
     // --- Admin Mutations ---
     fun adminSaveCropGuide(guide: CropGuide, onDone: () -> Unit = {}) {
         viewModelScope.launch {
@@ -840,6 +892,20 @@ class KisanViewModel(
         viewModelScope.launch {
             val res = adminRepository.deleteComplaint(complaintId)
             _statusMessage.value = if (res.isSuccess) "Complaint deleted" else res.exceptionOrNull()?.localizedMessage
+        }
+    }
+
+    fun adminUpdateSuggestion(suggestionId: String, status: String, adminResponse: String) {
+        viewModelScope.launch {
+            val res = adminRepository.updateSuggestionReview(suggestionId, status, adminResponse)
+            _statusMessage.value = if (res.isSuccess) "Suggestion updated & synced!" else res.exceptionOrNull()?.localizedMessage
+        }
+    }
+
+    fun adminDeleteSuggestion(suggestionId: String) {
+        viewModelScope.launch {
+            val res = adminRepository.deleteSuggestion(suggestionId)
+            _statusMessage.value = if (res.isSuccess) "Suggestion deleted" else res.exceptionOrNull()?.localizedMessage
         }
     }
 

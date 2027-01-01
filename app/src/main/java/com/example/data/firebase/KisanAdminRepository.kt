@@ -7,6 +7,8 @@ import com.example.data.model.GovernmentScheme
 import com.example.data.model.MandiPrice
 import com.example.data.model.NotificationItem
 import com.example.data.model.SeedData
+import com.example.data.model.Suggestion
+import com.example.data.model.SuggestionStatus
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -135,6 +137,31 @@ class KisanAdminRepository(
                     if (fsErr == null && error is CancellationException) throw error
                     if (auth.currentUser?.uid == uid) {
                         handleFirestoreError(fsErr ?: error, OperationType.LIST, "complaints")
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeAllSuggestionsAdmin(userId: String): Flow<List<Suggestion>> = flow {
+        val uid = requireUserId()
+        check(uid == userId)
+        emitAll(
+            db.collection("suggestions")
+                .limit(250)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(Suggestion::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                }
+                .flowOn(Dispatchers.Default)
+                .catch { error ->
+                    val fsErr = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsErr == null && error is CancellationException) throw error
+                    if (auth.currentUser?.uid == uid) {
+                        handleFirestoreError(fsErr ?: error, OperationType.LIST, "suggestions")
                     }
                     throw error
                 }
@@ -539,6 +566,48 @@ class KisanAdminRepository(
             require(complaintId.isNotBlank())
             db.collection("complaints").document(complaintId).delete().await()
             writeAuditLog("DELETE_COMPLAINT", "complaints", complaintId, "Deleted complaint $complaintId")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateSuggestionReview(
+        suggestionId: String,
+        status: String,
+        adminResponse: String
+    ): Result<Unit> {
+        val path = "suggestions/$suggestionId"
+        return try {
+            requireUserId()
+            require(suggestionId.isNotBlank())
+            val safeStatus = SuggestionStatus.fromRaw(status).name
+            val payload = mapOf<String, Any?>(
+                "status" to safeStatus,
+                "adminResponse" to adminResponse.trim().takeIf { it.isNotBlank() }?.take(1000),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("suggestions").document(suggestionId).update(payload).await()
+            writeAuditLog("REVIEW_SUGGESTION", "suggestions", suggestionId, "Marked suggestion $safeStatus")
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteSuggestion(suggestionId: String): Result<Unit> {
+        val path = "suggestions/$suggestionId"
+        return try {
+            requireUserId()
+            require(suggestionId.isNotBlank())
+            db.collection("suggestions").document(suggestionId).delete().await()
+            writeAuditLog("DELETE_SUGGESTION", "suggestions", suggestionId, "Deleted suggestion $suggestionId")
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

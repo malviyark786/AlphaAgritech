@@ -38,6 +38,7 @@
         <button class="nav-btn" data-section="notifications">Notifications</button>
         <button class="nav-btn" data-section="farmers">Farmers</button>
         <button class="nav-btn" data-section="complaints">Complaints</button>
+        <button class="nav-btn" data-section="suggestions">Suggestion Box</button>
         <button class="nav-btn" data-section="settings">Settings & Roles</button>
       </nav>
       <div class="sidebar-footer">
@@ -61,6 +62,7 @@
           <div class="kpi-card"><span>Published Articles</span><strong id="kpi-published">0</strong></div>
           <div class="kpi-card"><span>Government Schemes</span><strong id="kpi-schemes">0</strong></div>
           <div class="kpi-card"><span>Open Complaints</span><strong id="kpi-complaints">0</strong></div>
+          <div class="kpi-card"><span>New Suggestions</span><strong id="kpi-suggestions">0</strong></div>
           <div class="kpi-card"><span>Mandi Data Status</span><strong id="kpi-mandi-status">Demo / Ready</strong></div>
         </div>
         <div class="card">
@@ -201,6 +203,22 @@
       <section id="sec-complaints" class="panel-section hidden">
         <h1>Farmer Complaints & Support</h1>
         <div id="complaints-list" class="card"></div>
+      </section>
+
+      <!-- 8b. Suggestion Box -->
+      <section id="sec-suggestions" class="panel-section hidden">
+        <div class="section-head">
+          <h1>Farmer Suggestion Box (Feedback & Feature Requests)</h1>
+          <select id="suggestions-status-filter">
+            <option value="ALL">All Statuses</option>
+            <option value="NEW">New</option>
+            <option value="UNDER_REVIEW">Under Review</option>
+            <option value="PLANNED">Planned</option>
+            <option value="IMPLEMENTED">Implemented</option>
+            <option value="DECLINED">Declined</option>
+          </select>
+        </div>
+        <div id="suggestions-list" class="card"></div>
       </section>
 
       <!-- 9. Settings & Admin Roles -->

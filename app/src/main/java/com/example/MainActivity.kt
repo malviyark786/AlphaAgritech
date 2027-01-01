@@ -17,11 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Agriculture
 import androidx.compose.material.icons.filled.CurrencyRupee
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.Agriculture
 import androidx.compose.material.icons.outlined.CurrencyRupee
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +39,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +62,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.firebase.AdminRole
+import com.example.data.firebase.FarmServicesRepository
 import com.example.data.firebase.KisanAdminRepository
 import com.example.data.firebase.KisanRepository
 import com.example.data.model.UiState
@@ -69,18 +74,25 @@ import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.FarmerRegistrationScreen
 import com.example.ui.auth.signOutUser
 import com.example.ui.components.KisanAdMobBanner
+import com.example.ui.screens.AdminFarmServicesTab
 import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.CalculatorsScreen
 import com.example.ui.screens.CropInfoScreen
+import com.example.ui.screens.FarmServicesHubScreen
 import com.example.ui.screens.GovernmentSchemesScreen
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.LabourConnectScreen
+import com.example.ui.screens.MachineryRentalScreen
 import com.example.ui.screens.MandiPriceScreen
 import com.example.ui.screens.MarketplaceChatScreen
 import com.example.ui.screens.MarketplaceScreen
 import com.example.ui.screens.MyFarmScreen
 import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.StorageFinderScreen
+import com.example.ui.screens.SuggestionBoxScreen
 import com.example.ui.screens.WeatherScreen
 import com.example.ui.theme.KisanMitraTheme
+import com.example.viewmodel.FarmServicesViewModel
 import com.example.viewmodel.KisanViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -107,13 +119,15 @@ private enum class BottomTab(
 ) {
     HOME("होम", "Home", Icons.Filled.Home, Icons.Outlined.Home),
     MANDI("मंडी", "Mandi", Icons.Filled.CurrencyRupee, Icons.Outlined.CurrencyRupee),
-    MY_FARM("मेरा खेत", "My Farm", Icons.Filled.Agriculture, Icons.Outlined.Agriculture),
+    MY_FARM("खेत", "My Farm", Icons.Filled.Agriculture, Icons.Outlined.Agriculture),
     MARKETPLACE("बाज़ार", "Market", Icons.Filled.Storefront, Icons.Outlined.Storefront),
+    SUGGESTIONS("सुझाव", "Suggest", Icons.Filled.Lightbulb, Icons.Outlined.Lightbulb),
     PROFILE("प्रोफ़ाइल", "Profile", Icons.Filled.Person, Icons.Outlined.Person)
 }
 
 private enum class SubScreen {
-    NONE, CROP_INFO, WEATHER, CALCULATORS, SCHEMES, EDIT_PROFILE, ADMIN_PANEL, MARKETPLACE_CHAT
+    NONE, CROP_INFO, WEATHER, CALCULATORS, SCHEMES, EDIT_PROFILE, ADMIN_PANEL, MARKETPLACE_CHAT,
+    FARM_SERVICES_HUB, LABOUR_CONNECT, STORAGE_FINDER, MACHINERY_RENTAL
 }
 
 @Composable
@@ -176,11 +190,26 @@ private fun AuthenticatedKisanApp(
         }
     )
 
+    val farmServicesViewModel: FarmServicesViewModel = viewModel(
+        key = "farm_services_$currentUserId",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY])
+                val db = KisanRepository.createConfiguredFirestore(app)
+                FarmServicesViewModel(
+                    repository = FarmServicesRepository(db),
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
     // Only collect lightweight global state at the root so inactive screens do NOT open
     // background Firestore listeners or trigger cross-tab recompositions.
     val language by viewModel.language.collectAsStateWithLifecycle()
     val profileState by viewModel.farmerProfile.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
+    val farmServicesStatusMessage by farmServicesViewModel.statusMessage.collectAsStateWithLifecycle()
     val activeMarketLocation by viewModel.activeMarketLocation.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -192,6 +221,12 @@ private fun AuthenticatedKisanApp(
         statusMessage?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearStatusMessage()
+        }
+    }
+    LaunchedEffect(farmServicesStatusMessage) {
+        farmServicesStatusMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            farmServicesViewModel.clearStatusMessage()
         }
     }
 
@@ -281,11 +316,15 @@ private fun AuthenticatedKisanApp(
                     SubScreen.CALCULATORS -> {
                         val savedCalcsState by viewModel.savedCalculations.collectAsStateWithLifecycle()
                         val plotsState by viewModel.farmPlots.collectAsStateWithLifecycle()
+                        val mandiPricesState by viewModel.mandiPrices.collectAsStateWithLifecycle()
                         val farmPlots = (plotsState as? UiState.Success)?.data.orEmpty()
+                        val mandiPrices = (mandiPricesState as? UiState.Success)?.data.orEmpty()
                         CalculatorsScreen(
                             language = language,
                             savedCalcsState = savedCalcsState,
                             farmPlots = farmPlots,
+                            mandiPrices = mandiPrices,
+                            activeLocation = activeMarketLocation,
                             onSaveCalculation = viewModel::saveCalculation,
                             onDeleteCalculation = viewModel::deleteSavedCalculation,
                             onLogExpenseToFarm = viewModel::addFarmExpense,
@@ -330,6 +369,7 @@ private fun AuthenticatedKisanApp(
                         val adminNotificationsState by viewModel.adminNotifications.collectAsStateWithLifecycle()
                         val adminFarmersState by viewModel.adminFarmers.collectAsStateWithLifecycle()
                         val adminComplaintsState by viewModel.adminComplaints.collectAsStateWithLifecycle()
+                        val adminSuggestionsState by viewModel.adminSuggestions.collectAsStateWithLifecycle()
                         val adminWeatherDistrict by viewModel.adminWeatherDistrict.collectAsStateWithLifecycle()
                         val adminWeatherState by viewModel.adminWeatherState.collectAsStateWithLifecycle()
                         val adminWeatherHubScanState by viewModel.adminWeatherHubScanState.collectAsStateWithLifecycle()
@@ -342,6 +382,7 @@ private fun AuthenticatedKisanApp(
                             notificationsState = adminNotificationsState,
                             farmersState = adminFarmersState,
                             complaintsState = adminComplaintsState,
+                            suggestionsState = adminSuggestionsState,
                             adminWeatherDistrict = adminWeatherDistrict,
                             adminWeatherState = adminWeatherState,
                             adminWeatherHubScanState = adminWeatherHubScanState,
@@ -361,7 +402,32 @@ private fun AuthenticatedKisanApp(
                             onDeleteNotification = viewModel::adminDeleteNotification,
                             onResolveComplaint = viewModel::adminResolveComplaint,
                             onDeleteComplaint = viewModel::adminDeleteComplaint,
+                            onUpdateSuggestion = viewModel::adminUpdateSuggestion,
+                            onDeleteSuggestion = viewModel::adminDeleteSuggestion,
                             onSeedCatalog = viewModel::adminSeedCatalog,
+                            farmServicesTabContent = {
+                                val admLabour by farmServicesViewModel.adminLabourListings.collectAsStateWithLifecycle()
+                                val admStorage by farmServicesViewModel.adminStorageFacilities.collectAsStateWithLifecycle()
+                                val admMachinery by farmServicesViewModel.adminMachineryListings.collectAsStateWithLifecycle()
+                                val admProviders by farmServicesViewModel.adminProviders.collectAsStateWithLifecycle()
+                                val admEnquiries by farmServicesViewModel.adminEnquiries.collectAsStateWithLifecycle()
+                                val admReports by farmServicesViewModel.adminReports.collectAsStateWithLifecycle()
+                                val admCategories by farmServicesViewModel.adminCategories.collectAsStateWithLifecycle()
+                                AdminFarmServicesTab(
+                                    labourListings = admLabour,
+                                    storageFacilities = admStorage,
+                                    machineryListings = admMachinery,
+                                    providers = admProviders,
+                                    enquiries = admEnquiries,
+                                    reports = admReports,
+                                    categories = admCategories,
+                                    onModerateListing = farmServicesViewModel::adminModerateListing,
+                                    onModerateProvider = farmServicesViewModel::adminModerateProvider,
+                                    onSaveCategoryConfig = farmServicesViewModel::adminSaveCategoryConfig,
+                                    onResolveReport = farmServicesViewModel::adminResolveReport,
+                                    onSeedStarterServices = farmServicesViewModel::adminSeedStarterServices
+                                )
+                            },
                             onBack = { activeSubScreen = SubScreen.NONE }
                         )
                     }
@@ -418,6 +484,135 @@ private fun AuthenticatedKisanApp(
                             )
                         }
                     }
+                    SubScreen.FARM_SERVICES_HUB -> {
+                        val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+                        val categories by farmServicesViewModel.serviceCategories.collectAsStateWithLifecycle()
+                        val providerProfile by farmServicesViewModel.myProviderProfile.collectAsStateWithLifecycle()
+                        val myLabour by farmServicesViewModel.myLabourListings.collectAsStateWithLifecycle()
+                        val myStorage by farmServicesViewModel.myStorageFacilities.collectAsStateWithLifecycle()
+                        val myMachinery by farmServicesViewModel.myMachineryListings.collectAsStateWithLifecycle()
+                        val farmerEnquiries by farmServicesViewModel.farmerEnquiries.collectAsStateWithLifecycle()
+                        val providerEnquiries by farmServicesViewModel.providerEnquiries.collectAsStateWithLifecycle()
+                        val savedServices by farmServicesViewModel.savedServices.collectAsStateWithLifecycle()
+                        FarmServicesHubScreen(
+                            language = language,
+                            isAdmin = adminRole != AdminRole.NONE,
+                            profile = profile,
+                            categories = categories,
+                            providerProfile = providerProfile,
+                            myLabourListings = myLabour,
+                            myStorageFacilities = myStorage,
+                            myMachineryListings = myMachinery,
+                            farmerEnquiries = farmerEnquiries,
+                            providerEnquiries = providerEnquiries,
+                            savedServices = savedServices,
+                            onOpenLabour = { activeSubScreen = SubScreen.LABOUR_CONNECT },
+                            onOpenStorage = { activeSubScreen = SubScreen.STORAGE_FINDER },
+                            onOpenMachinery = { activeSubScreen = SubScreen.MACHINERY_RENTAL },
+                            onOpenEquipment = {
+                                activeSubScreen = SubScreen.NONE
+                                marketplaceInitialTab = 1
+                                selectedTab = BottomTab.MARKETPLACE
+                            },
+                            onOpenBuySell = {
+                                activeSubScreen = SubScreen.NONE
+                                marketplaceInitialTab = 0
+                                selectedTab = BottomTab.MARKETPLACE
+                            },
+                            onSaveProviderProfile = farmServicesViewModel::saveProviderProfile,
+                            onSaveLabourListing = farmServicesViewModel::saveLabourListing,
+                            onSaveStorageFacility = farmServicesViewModel::saveStorageFacility,
+                            onSaveMachineryListing = farmServicesViewModel::saveMachineryListing,
+                            onCompressPhoto = { uri, cb -> farmServicesViewModel.compressPhoto(context, uri, cb) },
+                            onUpdateAvailability = farmServicesViewModel::updateListingAvailability,
+                            onDeleteListing = farmServicesViewModel::deleteListing,
+                            onCancelEnquiry = farmServicesViewModel::cancelEnquiry,
+                            onRespondEnquiry = farmServicesViewModel::respondToEnquiry,
+                            onRemoveSaved = farmServicesViewModel::toggleSavedService,
+                            onBack = { activeSubScreen = SubScreen.NONE }
+                        )
+                    }
+                    SubScreen.LABOUR_CONNECT -> {
+                        val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+                        val locationFilter by farmServicesViewModel.locationFilter.collectAsStateWithLifecycle()
+                        val pagedState by farmServicesViewModel.labourState.collectAsStateWithLifecycle()
+                        val savedServices by farmServicesViewModel.savedServices.collectAsStateWithLifecycle()
+                        LabourConnectScreen(
+                            language = language,
+                            currentUserId = currentUserId,
+                            isAdmin = adminRole != AdminRole.NONE,
+                            profile = profile,
+                            activeLocation = activeMarketLocation,
+                            locationFilter = locationFilter,
+                            pagedState = pagedState,
+                            savedIds = savedServices.map { it.listingId }.toSet(),
+                            onLoadInitial = { farmServicesViewModel.ensureLabourLoaded(false) },
+                            onRefresh = { farmServicesViewModel.ensureLabourLoaded(true) },
+                            onLoadMore = farmServicesViewModel::loadMoreLabour,
+                            onLocationFilterChange = farmServicesViewModel::updateLocationFilter,
+                            onUseDeviceLocation = { viewModel.refreshDeviceLocation(context) },
+                            onSaveListing = farmServicesViewModel::saveLabourListing,
+                            onCompressPhoto = { uri, cb -> farmServicesViewModel.compressPhoto(context, uri, cb) },
+                            onSubmitEnquiry = farmServicesViewModel::submitEnquiry,
+                            onToggleSave = farmServicesViewModel::toggleSavedService,
+                            onReportListing = farmServicesViewModel::submitListingReport,
+                            onBack = { activeSubScreen = SubScreen.NONE }
+                        )
+                    }
+                    SubScreen.STORAGE_FINDER -> {
+                        val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+                        val locationFilter by farmServicesViewModel.locationFilter.collectAsStateWithLifecycle()
+                        val pagedState by farmServicesViewModel.storageState.collectAsStateWithLifecycle()
+                        val savedServices by farmServicesViewModel.savedServices.collectAsStateWithLifecycle()
+                        StorageFinderScreen(
+                            language = language,
+                            currentUserId = currentUserId,
+                            isAdmin = adminRole != AdminRole.NONE,
+                            profile = profile,
+                            activeLocation = activeMarketLocation,
+                            locationFilter = locationFilter,
+                            pagedState = pagedState,
+                            savedIds = savedServices.map { it.listingId }.toSet(),
+                            onLoadInitial = { farmServicesViewModel.ensureStorageLoaded(false) },
+                            onRefresh = { farmServicesViewModel.ensureStorageLoaded(true) },
+                            onLoadMore = farmServicesViewModel::loadMoreStorage,
+                            onLocationFilterChange = farmServicesViewModel::updateLocationFilter,
+                            onUseDeviceLocation = { viewModel.refreshDeviceLocation(context) },
+                            onSaveFacility = farmServicesViewModel::saveStorageFacility,
+                            onCompressPhoto = { uri, cb -> farmServicesViewModel.compressPhoto(context, uri, cb) },
+                            onSubmitEnquiry = farmServicesViewModel::submitEnquiry,
+                            onToggleSave = farmServicesViewModel::toggleSavedService,
+                            onReportListing = farmServicesViewModel::submitListingReport,
+                            onBack = { activeSubScreen = SubScreen.NONE }
+                        )
+                    }
+                    SubScreen.MACHINERY_RENTAL -> {
+                        val adminRole by viewModel.adminRole.collectAsStateWithLifecycle()
+                        val locationFilter by farmServicesViewModel.locationFilter.collectAsStateWithLifecycle()
+                        val pagedState by farmServicesViewModel.machineryState.collectAsStateWithLifecycle()
+                        val savedServices by farmServicesViewModel.savedServices.collectAsStateWithLifecycle()
+                        MachineryRentalScreen(
+                            language = language,
+                            currentUserId = currentUserId,
+                            isAdmin = adminRole != AdminRole.NONE,
+                            profile = profile,
+                            activeLocation = activeMarketLocation,
+                            locationFilter = locationFilter,
+                            pagedState = pagedState,
+                            savedIds = savedServices.map { it.listingId }.toSet(),
+                            onLoadInitial = { farmServicesViewModel.ensureMachineryLoaded(false) },
+                            onRefresh = { farmServicesViewModel.ensureMachineryLoaded(true) },
+                            onLoadMore = farmServicesViewModel::loadMoreMachinery,
+                            onLocationFilterChange = farmServicesViewModel::updateLocationFilter,
+                            onUseDeviceLocation = { viewModel.refreshDeviceLocation(context) },
+                            onSaveMachinery = farmServicesViewModel::saveMachineryListing,
+                            onCompressPhoto = { uri, cb -> farmServicesViewModel.compressPhoto(context, uri, cb) },
+                            onSubmitEnquiry = farmServicesViewModel::submitEnquiry,
+                            onToggleSave = farmServicesViewModel::toggleSavedService,
+                            onReportListing = farmServicesViewModel::submitListingReport,
+                            onBack = { activeSubScreen = SubScreen.NONE }
+                        )
+                    }
                     SubScreen.NONE -> Unit
                 }
             }
@@ -471,7 +666,15 @@ private fun AuthenticatedKisanApp(
                                     contentDescription = tab.labelEn
                                 )
                             },
-                            label = { Text(tr(language, tab.labelHi, tab.labelEn), maxLines = 1) },
+                            label = {
+                                Text(
+                                    text = tr(language, tab.labelHi, tab.labelEn),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
                         )
                     }
@@ -523,7 +726,11 @@ private fun AuthenticatedKisanApp(
                         onOpenEducation = {
                             marketplaceInitialTab = 4
                             selectedTab = BottomTab.MARKETPLACE
-                        }
+                        },
+                        onOpenFarmServicesHub = { activeSubScreen = SubScreen.FARM_SERVICES_HUB },
+                        onOpenLabourConnect = { activeSubScreen = SubScreen.LABOUR_CONNECT },
+                        onOpenStorageFinder = { activeSubScreen = SubScreen.STORAGE_FINDER },
+                        onOpenMachineryRental = { activeSubScreen = SubScreen.MACHINERY_RENTAL }
                     )
                 }
                 BottomTab.MANDI -> {
@@ -598,6 +805,32 @@ private fun AuthenticatedKisanApp(
                             }
                         },
                         onAddActivityToFarm = viewModel::addFarmActivity
+                    )
+                }
+                BottomTab.SUGGESTIONS -> {
+                    val mySuggestionsState by viewModel.mySuggestions.collectAsStateWithLifecycle()
+                    SuggestionBoxScreen(
+                        language = language,
+                        profile = profile,
+                        suggestionsState = mySuggestionsState,
+                        onSubmitSuggestion = { category, title, description, onDone ->
+                            val farmerName = profile?.farmerName?.ifBlank { userDisplayName }
+                                ?: userDisplayName.ifBlank { "Farmer" }
+                            val farmerLocation = listOfNotNull(
+                                profile?.village?.takeIf { it.isNotBlank() },
+                                profile?.district?.takeIf { it.isNotBlank() },
+                                profile?.state?.takeIf { it.isNotBlank() }
+                            ).joinToString(", ")
+                            viewModel.submitSuggestion(
+                                farmerName = farmerName,
+                                farmerLocation = farmerLocation,
+                                category = category,
+                                title = title,
+                                description = description,
+                                onDone = onDone
+                            )
+                        },
+                        onDeleteSuggestion = viewModel::deleteMySuggestion
                     )
                 }
                 BottomTab.PROFILE -> {

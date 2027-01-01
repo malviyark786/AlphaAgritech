@@ -70,6 +70,28 @@ data class ProfitLossResult(
     val breakEvenPricePerQtl: Double
 )
 
+data class CropRevenueProfitResult(
+    val areaAcres: Double,
+    val totalYieldQtl: Double,
+    val mandiPricePerQtl: Double,
+    val grossRevenueInr: Double,
+    val revenuePerAcreInr: Double,
+    val totalExpenseInr: Double,
+    val expensePerAcreInr: Double,
+    val netProfitInr: Double,
+    val netProfitPerAcreInr: Double,
+    val roiPercent: Double,
+    val profitMarginPercent: Double,
+    val breakEvenPricePerQtl: Double,
+    val breakEvenYieldQtlPerAcre: Double
+)
+
+data class CropRevenueBenchmark(
+    val cropKey: String,
+    val typicalYieldQtlPerAcre: Double,
+    val typicalExpensePerAcreInr: Double
+)
+
 object FarmingCalculatorEngine {
 
     fun convertLand(value: Double, fromUnit: LandUnit): LandConversionResult {
@@ -197,6 +219,83 @@ object FarmingCalculatorEngine {
         val roi = if (safeExpense > 0.0) (net / safeExpense) * 100.0 else 0.0
         val breakEven = if (safeYield > 0.0) safeExpense / safeYield else 0.0
         return ProfitLossResult(income, safeExpense, net, roi, breakEven)
+    }
+
+    /**
+     * Unified Crop Revenue & Profit Estimator combining land area (converted to acres),
+     * yield per acre, live/custom Mandi price per quintal, per-acre cultivation cost,
+     * and optional fixed post-harvest/transport/mandi expenses.
+     */
+    fun calculateCropRevenueAndProfit(
+        areaValue: Double,
+        unit: LandUnit,
+        yieldQtlPerAcre: Double,
+        mandiPricePerQtl: Double,
+        estimatedExpensePerAcre: Double,
+        extraFixedExpenseInr: Double = 0.0
+    ): CropRevenueProfitResult {
+        val areaAcres = toAcres(areaValue, unit)
+        val safeYieldPerAcre = yieldQtlPerAcre.coerceAtLeast(0.0)
+        val safePrice = mandiPricePerQtl.coerceAtLeast(0.0)
+        val safeExpensePerAcre = estimatedExpensePerAcre.coerceAtLeast(0.0)
+        val safeExtra = extraFixedExpenseInr.coerceAtLeast(0.0)
+
+        val totalYieldQtl = areaAcres * safeYieldPerAcre
+        val grossRevenue = totalYieldQtl * safePrice
+        val revenuePerAcre = safeYieldPerAcre * safePrice
+        val totalExpense = (areaAcres * safeExpensePerAcre) + safeExtra
+        val effectiveExpensePerAcre = if (areaAcres > 0.0) totalExpense / areaAcres else safeExpensePerAcre
+        val netProfit = grossRevenue - totalExpense
+        val netProfitPerAcre = if (areaAcres > 0.0) netProfit / areaAcres else 0.0
+        val roiPct = if (totalExpense > 0.0) (netProfit / totalExpense) * 100.0 else 0.0
+        val marginPct = if (grossRevenue > 0.0) (netProfit / grossRevenue) * 100.0 else 0.0
+        val breakEvenPrice = if (totalYieldQtl > 0.0) totalExpense / totalYieldQtl else 0.0
+        val breakEvenYield = if (safePrice > 0.0 && areaAcres > 0.0) effectiveExpensePerAcre / safePrice else 0.0
+
+        return CropRevenueProfitResult(
+            areaAcres = areaAcres,
+            totalYieldQtl = totalYieldQtl,
+            mandiPricePerQtl = safePrice,
+            grossRevenueInr = grossRevenue,
+            revenuePerAcreInr = revenuePerAcre,
+            totalExpenseInr = totalExpense,
+            expensePerAcreInr = effectiveExpensePerAcre,
+            netProfitInr = netProfit,
+            netProfitPerAcreInr = netProfitPerAcre,
+            roiPercent = roiPct,
+            profitMarginPercent = marginPct,
+            breakEvenPricePerQtl = breakEvenPrice,
+            breakEvenYieldQtlPerAcre = breakEvenYield
+        )
+    }
+
+    private val cropBenchmarks = listOf(
+        CropRevenueBenchmark("wheat", 20.0, 18000.0),
+        CropRevenueBenchmark("paddy", 24.0, 22000.0),
+        CropRevenueBenchmark("rice", 24.0, 22000.0),
+        CropRevenueBenchmark("soybean", 9.0, 15000.0),
+        CropRevenueBenchmark("cotton", 10.0, 26000.0),
+        CropRevenueBenchmark("maize", 22.0, 17000.0),
+        CropRevenueBenchmark("mustard", 8.0, 13000.0),
+        CropRevenueBenchmark("gram", 8.0, 13500.0),
+        CropRevenueBenchmark("chana", 8.0, 13500.0),
+        CropRevenueBenchmark("tur", 7.0, 14000.0),
+        CropRevenueBenchmark("arhar", 7.0, 14000.0),
+        CropRevenueBenchmark("groundnut", 11.0, 21000.0),
+        CropRevenueBenchmark("onion", 90.0, 48000.0),
+        CropRevenueBenchmark("potato", 100.0, 52000.0),
+        CropRevenueBenchmark("tomato", 120.0, 58000.0),
+        CropRevenueBenchmark("sugarcane", 350.0, 55000.0),
+        CropRevenueBenchmark("bajra", 11.0, 11500.0),
+        CropRevenueBenchmark("jowar", 10.0, 12000.0),
+        CropRevenueBenchmark("turmeric", 24.0, 62000.0),
+        CropRevenueBenchmark("chilli", 16.0, 48000.0)
+    )
+
+    fun benchmarkForCrop(cropName: String): CropRevenueBenchmark? {
+        val lower = cropName.trim().lowercase(java.util.Locale.US)
+        if (lower.isEmpty()) return null
+        return cropBenchmarks.firstOrNull { lower.contains(it.cropKey) }
     }
 
     fun format2(value: Double): String {

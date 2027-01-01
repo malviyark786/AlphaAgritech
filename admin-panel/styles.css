@@ -101,6 +101,24 @@ th { color: var(--muted); font-weight: 700; }
 .activity-list { padding-left: 18px; margin: 0; }
 .activity-list li { margin-bottom: 6px; font-size: 14px; }
 
+.status-pills { display: flex; flex-wrap: wrap; gap: 6px; max-width: 260px; }
+.status-pill {
+  border: 1px solid var(--border); background: #fff; color: var(--muted);
+  padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.status-pill:hover { border-color: var(--field); color: var(--forest); background: var(--bg); }
+.status-pill.active { font-weight: 700; border-color: transparent; }
+.status-pill.status-new { background: #fef3c7; color: #92400e; }
+.status-pill.status-under_review { background: #e0e7ff; color: #3730a3; }
+.status-pill.status-planned { background: #dbeafe; color: #1d4ed8; }
+.status-pill.status-implemented { background: var(--mint); color: var(--forest); }
+.status-pill.status-declined { background: #fee2e2; color: var(--danger); }
+
+.note-editor { display: flex; flex-direction: column; gap: 6px; min-width: 210px; }
+.note-editor textarea { width: 100%; resize: vertical; font-size: 13px; padding: 7px 9px; }
+.btn-sm { padding: 7px 12px; font-size: 12px; align-self: flex-start; }
+
 @media (max-width: 820px) {
   .app-layout { grid-template-columns: 1fr; }
   .form-grid { grid-template-columns: 1fr; }

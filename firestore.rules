@@ -291,6 +291,17 @@ service cloud.firestore {
         (!('adminNote' in data) || data.adminNote == null || (data.adminNote is string && data.adminNote.size() <= 1000));
     }
 
+    function isValidSuggestion(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 80 &&
+        (!('farmerLocation' in data) || data.farmerLocation == null || (data.farmerLocation is string && data.farmerLocation.size() <= 120)) &&
+        data.category in ['FEATURE_REQUEST', 'APP_FEEDBACK', 'NEW_CROP_OR_MANDI', 'FARM_SERVICES', 'BUG_OR_ISSUE', 'OTHER'] &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        data.description is string && data.description.size() >= 6 && data.description.size() <= 2000 &&
+        data.status in ['NEW', 'UNDER_REVIEW', 'PLANNED', 'IMPLEMENTED', 'DECLINED'] &&
+        (!('adminResponse' in data) || data.adminResponse == null || (data.adminResponse is string && data.adminResponse.size() <= 1000));
+    }
+
     function isValidAppSettings(data) {
       return data.mandiDataStatus is string && data.mandiDataStatus.size() >= 2 && data.mandiDataStatus.size() <= 120 &&
         data.defaultLanguage in ['hi', 'en', 'pa', 'mr', 'gu', 'bn', 'te', 'ta', 'kn', 'ml', 'or', 'as'] &&
@@ -768,6 +779,645 @@ service cloud.firestore {
         isAdmin();
 
       allow update, delete: if false;
+    }
+
+    // --- Farm Services Validation Helpers ---
+    function isValidStringList(items, maxSize, maxItemLen) {
+      return items is list &&
+        items.size() <= maxSize &&
+        (items.size() == 0 || (items[0] is string && items[0].size() <= maxItemLen));
+    }
+
+    function isValidVerificationStatus(status) {
+      return status is string && status in ['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED'];
+    }
+
+    function isValidFarmServiceCategory(cat) {
+      return cat is string && cat in ['LABOUR_CONNECT', 'STORAGE_FINDER', 'MACHINERY_RENTAL'];
+    }
+
+    function isValidLabourListing(data) {
+      return data.providerUserId is string && data.providerUserId.size() >= 1 && data.providerUserId.size() <= 128 &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80 &&
+        data.serviceCategory == 'LABOUR_CONNECT' &&
+        data.listingMode is string && data.listingMode in ['WORKER_AVAILABLE', 'LABOUR_REQUIREMENT'] &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 1200)) &&
+        data.workCategory is string && data.workCategory.size() >= 2 && data.workCategory.size() <= 60 &&
+        (!('skills' in data) || data.skills == null || isValidStringList(data.skills, 10, 50)) &&
+        data.workersCount is number && data.workersCount >= 1 && data.workersCount <= 500 &&
+        (!('workDate' in data) || data.workDate == null || (data.workDate is string && data.workDate.size() <= 40)) &&
+        data.pricingType is string && data.pricingType in ['DAILY_WAGE', 'PER_ACRE', 'NEGOTIABLE'] &&
+        data.priceAmountInr is number && data.priceAmountInr >= 0 && data.priceAmountInr <= 1000000 &&
+        data.pricingUnit is string && data.pricingUnit.size() >= 1 && data.pricingUnit.size() <= 30 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+        (!('tehsil' in data) || data.tehsil == null || (data.tehsil is string && data.tehsil.size() <= 60)) &&
+        (!('village' in data) || data.village == null || (data.village is string && data.village.size() <= 80)) &&
+        (!('locationSummary' in data) || data.locationSummary == null || (data.locationSummary is string && data.locationSummary.size() <= 160)) &&
+        (!('serviceRadiusKm' in data) || data.serviceRadiusKm == null || (data.serviceRadiusKm is number && data.serviceRadiusKm >= 0 && data.serviceRadiusKm <= 500)) &&
+        (!('contactVisibleOnApproved' in data) || data.contactVisibleOnApproved is bool) &&
+        (!('contactHint' in data) || data.contactHint == null || (data.contactHint is string && data.contactHint.size() <= 80)) &&
+        data.availabilityStatus is string && data.availabilityStatus in ['AVAILABLE', 'BUSY', 'UNAVAILABLE'] &&
+        (!('images' in data) || data.images == null || isValidStringList(data.images, 3, 140000)) &&
+        isValidVerificationStatus(data.verificationStatus) &&
+        data.featured is bool &&
+        data.sponsored is bool &&
+        (!('sponsoredLabel' in data) || data.sponsoredLabel == null || (data.sponsoredLabel is string && data.sponsoredLabel.size() <= 40)) &&
+        data.active is bool;
+    }
+
+    function isValidStorageFacility(data) {
+      return data.providerUserId is string && data.providerUserId.size() >= 1 && data.providerUserId.size() <= 128 &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80 &&
+        data.serviceCategory == 'STORAGE_FINDER' &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 1200)) &&
+        data.storageCategory is string && data.storageCategory in ['COLD_STORAGE', 'WAREHOUSE', 'GRAIN_SILO', 'PACKHOUSE'] &&
+        (!('supportedCrops' in data) || data.supportedCrops == null || isValidStringList(data.supportedCrops, 15, 50)) &&
+        data.totalCapacityMt is number && data.totalCapacityMt >= 0 && data.totalCapacityMt <= 1000000 &&
+        data.availableCapacityMt is number && data.availableCapacityMt >= 0 && data.availableCapacityMt <= 1000000 &&
+        data.capacityVerified is bool &&
+        data.priceAmountInr is number && data.priceAmountInr >= 0 && data.priceAmountInr <= 1000000 &&
+        data.pricingUnit is string && data.pricingUnit in ['PER_QUINTAL_MONTH', 'PER_BAG_MONTH', 'PER_MT_MONTH', 'PER_CRATE_DAY', 'NEGOTIABLE'] &&
+        data.address is string && data.address.size() >= 2 && data.address.size() <= 200 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+        (!('tehsil' in data) || data.tehsil == null || (data.tehsil is string && data.tehsil.size() <= 60)) &&
+        (!('village' in data) || data.village == null || (data.village is string && data.village.size() <= 80)) &&
+        (!('locationSummary' in data) || data.locationSummary == null || (data.locationSummary is string && data.locationSummary.size() <= 160)) &&
+        (!('serviceRadiusKm' in data) || data.serviceRadiusKm == null || (data.serviceRadiusKm is number && data.serviceRadiusKm >= 0 && data.serviceRadiusKm <= 500)) &&
+        (!('contactVisibleOnApproved' in data) || data.contactVisibleOnApproved is bool) &&
+        (!('contactHint' in data) || data.contactHint == null || (data.contactHint is string && data.contactHint.size() <= 80)) &&
+        data.availabilityStatus is string && data.availabilityStatus in ['AVAILABLE', 'LIMITED', 'FULL'] &&
+        (!('images' in data) || data.images == null || isValidStringList(data.images, 3, 140000)) &&
+        isValidVerificationStatus(data.verificationStatus) &&
+        data.featured is bool &&
+        data.sponsored is bool &&
+        (!('sponsoredLabel' in data) || data.sponsoredLabel == null || (data.sponsoredLabel is string && data.sponsoredLabel.size() <= 40)) &&
+        data.active is bool;
+    }
+
+    function isValidMachineryListing(data) {
+      return data.providerUserId is string && data.providerUserId.size() >= 1 && data.providerUserId.size() <= 128 &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80 &&
+        data.serviceCategory == 'MACHINERY_RENTAL' &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 1200)) &&
+        data.machineryCategory is string && data.machineryCategory in ['TRACTOR', 'HARVESTER', 'ROTAVATOR', 'SEED_DRILL', 'CULTIVATOR', 'SPRAYER', 'THRESHER', 'OTHER'] &&
+        (!('brandModel' in data) || data.brandModel == null || (data.brandModel is string && data.brandModel.size() <= 80)) &&
+        (!('horsepowerOrSpec' in data) || data.horsepowerOrSpec == null || (data.horsepowerOrSpec is string && data.horsepowerOrSpec.size() <= 60)) &&
+        data.ratePerHourInr is number && data.ratePerHourInr >= 0 && data.ratePerHourInr <= 500000 &&
+        data.ratePerDayInr is number && data.ratePerDayInr >= 0 && data.ratePerDayInr <= 500000 &&
+        data.ratePerAcreInr is number && data.ratePerAcreInr >= 0 && data.ratePerAcreInr <= 500000 &&
+        data.primaryPricingUnit is string && data.primaryPricingUnit in ['PER_HOUR', 'PER_DAY', 'PER_ACRE'] &&
+        data.includesOperator is bool &&
+        data.includesFuel is bool &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+        (!('tehsil' in data) || data.tehsil == null || (data.tehsil is string && data.tehsil.size() <= 60)) &&
+        (!('village' in data) || data.village == null || (data.village is string && data.village.size() <= 80)) &&
+        (!('locationSummary' in data) || data.locationSummary == null || (data.locationSummary is string && data.locationSummary.size() <= 160)) &&
+        (!('serviceRadiusKm' in data) || data.serviceRadiusKm == null || (data.serviceRadiusKm is number && data.serviceRadiusKm >= 0 && data.serviceRadiusKm <= 500)) &&
+        (!('contactVisibleOnApproved' in data) || data.contactVisibleOnApproved is bool) &&
+        (!('contactHint' in data) || data.contactHint == null || (data.contactHint is string && data.contactHint.size() <= 80)) &&
+        data.availabilityStatus is string && data.availabilityStatus in ['AVAILABLE', 'BOOKED', 'UNAVAILABLE'] &&
+        (!('images' in data) || data.images == null || isValidStringList(data.images, 3, 140000)) &&
+        isValidVerificationStatus(data.verificationStatus) &&
+        data.featured is bool &&
+        data.sponsored is bool &&
+        (!('sponsoredLabel' in data) || data.sponsoredLabel == null || (data.sponsoredLabel is string && data.sponsoredLabel.size() <= 40)) &&
+        data.active is bool;
+    }
+
+    function isValidServiceProvider(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
+        data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 80 &&
+        data.serviceCategories is list && data.serviceCategories.size() >= 1 && data.serviceCategories.size() <= 3 &&
+        data.serviceCategories.hasOnly(['LABOUR_CONNECT', 'STORAGE_FINDER', 'MACHINERY_RENTAL']) &&
+        (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 1000)) &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 60 &&
+        (!('tehsil' in data) || data.tehsil == null || (data.tehsil is string && data.tehsil.size() <= 60)) &&
+        (!('village' in data) || data.village == null || (data.village is string && data.village.size() <= 80)) &&
+        (!('serviceRadiusKm' in data) || data.serviceRadiusKm == null || (data.serviceRadiusKm is number && data.serviceRadiusKm >= 0 && data.serviceRadiusKm <= 500)) &&
+        (!('businessHours' in data) || data.businessHours == null || (data.businessHours is string && data.businessHours.size() <= 60)) &&
+        (!('contactPhone' in data) || data.contactPhone == null || (data.contactPhone is string && data.contactPhone.size() <= 20)) &&
+        isValidVerificationStatus(data.verificationStatus) &&
+        data.subscriptionPlan is string && data.subscriptionPlan in ['FREE', 'FEATURED', 'SPONSORED', 'PARTNER'] &&
+        (!('adminNote' in data) || data.adminNote == null || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+        data.active is bool;
+    }
+
+    function isValidServiceEnquiry(data) {
+      return data.listingId is string && data.listingId.size() >= 1 && data.listingId.size() <= 128 &&
+        isValidFarmServiceCategory(data.serviceCategory) &&
+        data.listingTitle is string && data.listingTitle.size() >= 2 && data.listingTitle.size() <= 120 &&
+        data.farmerUserId is string && data.farmerUserId.size() >= 1 && data.farmerUserId.size() <= 128 &&
+        data.farmerName is string && data.farmerName.size() >= 2 && data.farmerName.size() <= 80 &&
+        (!('farmerPhone' in data) || data.farmerPhone == null || (data.farmerPhone is string && data.farmerPhone.size() <= 20)) &&
+        data.providerUserId is string && data.providerUserId.size() >= 1 && data.providerUserId.size() <= 128 &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80 &&
+        (!('providerContactShared' in data) || data.providerContactShared == null || (data.providerContactShared is string && data.providerContactShared.size() <= 40)) &&
+        (!('farmerLocation' in data) || data.farmerLocation == null || (data.farmerLocation is string && data.farmerLocation.size() <= 160)) &&
+        (!('preferredDate' in data) || data.preferredDate == null || (data.preferredDate is string && data.preferredDate.size() <= 40)) &&
+        (!('quantityOrDuration' in data) || data.quantityOrDuration == null || (data.quantityOrDuration is string && data.quantityOrDuration.size() <= 80)) &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 800 &&
+        data.status is string && data.status in ['PENDING', 'ACCEPTED', 'REJECTED', 'CONTACTED', 'COMPLETED', 'CANCELLED'] &&
+        (!('providerResponse' in data) || data.providerResponse == null || (data.providerResponse is string && data.providerResponse.size() <= 500));
+    }
+
+    function isValidSavedService(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.listingId is string && data.listingId.size() >= 1 && data.listingId.size() <= 128 &&
+        isValidFarmServiceCategory(data.serviceCategory) &&
+        data.listingTitle is string && data.listingTitle.size() >= 2 && data.listingTitle.size() <= 120 &&
+        data.providerName is string && data.providerName.size() >= 2 && data.providerName.size() <= 80 &&
+        (!('locationSummary' in data) || data.locationSummary == null || (data.locationSummary is string && data.locationSummary.size() <= 160)) &&
+        (!('priceSummary' in data) || data.priceSummary == null || (data.priceSummary is string && data.priceSummary.size() <= 80));
+    }
+
+    function isValidServiceCategoryConfig(data) {
+      return data.serviceType is string && data.serviceType in ['LABOUR_CONNECT', 'STORAGE_FINDER', 'MACHINERY_RENTAL', 'MONETIZATION_PLAN'] &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 80 &&
+        data.nameHi is string && data.nameHi.size() >= 2 && data.nameHi.size() <= 80 &&
+        (!('descriptionEn' in data) || data.descriptionEn == null || (data.descriptionEn is string && data.descriptionEn.size() <= 240)) &&
+        (!('descriptionHi' in data) || data.descriptionHi == null || (data.descriptionHi is string && data.descriptionHi.size() <= 240)) &&
+        data.freeListingEnabled is bool &&
+        data.featuredListingFeeInr is number && data.featuredListingFeeInr >= 0 && data.featuredListingFeeInr <= 100000 &&
+        data.sponsoredCampaignFeeInr is number && data.sponsoredCampaignFeeInr >= 0 && data.sponsoredCampaignFeeInr <= 200000 &&
+        data.partnershipPlanFeeInr is number && data.partnershipPlanFeeInr >= 0 && data.partnershipPlanFeeInr <= 500000 &&
+        (!('promoBannerText' in data) || data.promoBannerText == null || (data.promoBannerText is string && data.promoBannerText.size() <= 160)) &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        data.active is bool;
+    }
+
+    function isValidServiceReport(data) {
+      return data.reporterUserId is string && data.reporterUserId.size() >= 1 && data.reporterUserId.size() <= 128 &&
+        data.reporterName is string && data.reporterName.size() >= 2 && data.reporterName.size() <= 80 &&
+        data.listingId is string && data.listingId.size() >= 1 && data.listingId.size() <= 128 &&
+        isValidFarmServiceCategory(data.serviceCategory) &&
+        data.listingTitle is string && data.listingTitle.size() >= 2 && data.listingTitle.size() <= 120 &&
+        data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 120 &&
+        (!('details' in data) || data.details == null || (data.details is string && data.details.size() <= 600)) &&
+        data.status is string && data.status in ['OPEN', 'REVIEWED', 'ACTION_TAKEN', 'DISMISSED'] &&
+        (!('adminNote' in data) || data.adminNote == null || (data.adminNote is string && data.adminNote.size() <= 300));
+    }
+
+    // --- Farm Services Collections ---
+    match /labour_listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) &&
+        ((existing().verificationStatus == 'APPROVED' && existing().active == true) ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+      allow list: if isSignedIn() &&
+        ((existing().verificationStatus == 'APPROVED' && existing().active == true) ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(listingId) &&
+        incoming().keys().hasAll([
+          'providerUserId', 'providerName', 'serviceCategory', 'listingMode', 'title',
+          'workCategory', 'workersCount', 'pricingType', 'priceAmountInr', 'pricingUnit',
+          'state', 'district', 'availabilityStatus', 'verificationStatus',
+          'featured', 'sponsored', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'providerUserId', 'providerName', 'serviceCategory', 'listingMode', 'title',
+          'description', 'workCategory', 'skills', 'workersCount', 'workDate',
+          'pricingType', 'priceAmountInr', 'pricingUnit', 'state', 'district',
+          'tehsil', 'village', 'locationSummary', 'serviceRadiusKm',
+          'contactVisibleOnApproved', 'contactHint', 'availabilityStatus', 'images',
+          'verificationStatus', 'featured', 'sponsored', 'sponsoredLabel', 'active',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidLabourListing(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            incoming().providerUserId == request.auth.uid &&
+            incoming().verificationStatus == 'PENDING' &&
+            incoming().featured == false &&
+            incoming().sponsored == false &&
+            incoming().active == true
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(listingId) &&
+        isValidLabourListing(incoming()) &&
+        incoming().providerUserId == existing().providerUserId &&
+        incoming().serviceCategory == existing().serviceCategory &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            existing().providerUserId == request.auth.uid &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().featured == existing().featured &&
+            incoming().sponsored == existing().sponsored &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'providerName', 'listingMode', 'title', 'description', 'workCategory',
+              'skills', 'workersCount', 'workDate', 'pricingType', 'priceAmountInr',
+              'pricingUnit', 'state', 'district', 'tehsil', 'village',
+              'locationSummary', 'serviceRadiusKm', 'contactVisibleOnApproved',
+              'contactHint', 'availabilityStatus', 'images', 'active', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(listingId) &&
+        (existing().providerUserId == request.auth.uid || isAdmin());
+    }
+
+    match /storage_facilities/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) &&
+        ((existing().verificationStatus == 'APPROVED' && existing().active == true) ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+      allow list: if isSignedIn() &&
+        ((existing().verificationStatus == 'APPROVED' && existing().active == true) ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(listingId) &&
+        incoming().keys().hasAll([
+          'providerUserId', 'providerName', 'serviceCategory', 'title', 'storageCategory',
+          'totalCapacityMt', 'availableCapacityMt', 'capacityVerified', 'priceAmountInr',
+          'pricingUnit', 'address', 'state', 'district', 'availabilityStatus',
+          'verificationStatus', 'featured', 'sponsored', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'providerUserId', 'providerName', 'serviceCategory', 'title', 'description',
+          'storageCategory', 'supportedCrops', 'totalCapacityMt', 'availableCapacityMt',
+          'capacityVerified', 'priceAmountInr', 'pricingUnit', 'address', 'state',
+          'district', 'tehsil', 'village', 'locationSummary', 'serviceRadiusKm',
+          'contactVisibleOnApproved', 'contactHint', 'availabilityStatus', 'images',
+          'verificationStatus', 'featured', 'sponsored', 'sponsoredLabel', 'active',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidStorageFacility(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            incoming().providerUserId == request.auth.uid &&
+            incoming().verificationStatus == 'PENDING' &&
+            incoming().capacityVerified == false &&
+            incoming().featured == false &&
+            incoming().sponsored == false &&
+            incoming().active == true
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(listingId) &&
+        isValidStorageFacility(incoming()) &&
+        incoming().providerUserId == existing().providerUserId &&
+        incoming().serviceCategory == existing().serviceCategory &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            existing().providerUserId == request.auth.uid &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().capacityVerified == existing().capacityVerified &&
+            incoming().featured == existing().featured &&
+            incoming().sponsored == existing().sponsored &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'providerName', 'title', 'description', 'storageCategory', 'supportedCrops',
+              'totalCapacityMt', 'availableCapacityMt', 'priceAmountInr', 'pricingUnit',
+              'address', 'state', 'district', 'tehsil', 'village', 'locationSummary',
+              'serviceRadiusKm', 'contactVisibleOnApproved', 'contactHint',
+              'availabilityStatus', 'images', 'active', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(listingId) &&
+        (existing().providerUserId == request.auth.uid || isAdmin());
+    }
+
+    match /machinery_listings/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId) &&
+        ((existing().verificationStatus == 'APPROVED' && existing().active == true) ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+      allow list: if isSignedIn() &&
+        ((existing().verificationStatus == 'APPROVED' && existing().active == true) ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(listingId) &&
+        incoming().keys().hasAll([
+          'providerUserId', 'providerName', 'serviceCategory', 'title', 'machineryCategory',
+          'ratePerHourInr', 'ratePerDayInr', 'ratePerAcreInr', 'primaryPricingUnit',
+          'includesOperator', 'includesFuel', 'state', 'district', 'availabilityStatus',
+          'verificationStatus', 'featured', 'sponsored', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'providerUserId', 'providerName', 'serviceCategory', 'title', 'description',
+          'machineryCategory', 'brandModel', 'horsepowerOrSpec', 'ratePerHourInr',
+          'ratePerDayInr', 'ratePerAcreInr', 'primaryPricingUnit', 'includesOperator',
+          'includesFuel', 'state', 'district', 'tehsil', 'village', 'locationSummary',
+          'serviceRadiusKm', 'contactVisibleOnApproved', 'contactHint',
+          'availabilityStatus', 'images', 'verificationStatus', 'featured', 'sponsored',
+          'sponsoredLabel', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidMachineryListing(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            incoming().providerUserId == request.auth.uid &&
+            incoming().verificationStatus == 'PENDING' &&
+            incoming().featured == false &&
+            incoming().sponsored == false &&
+            incoming().active == true
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(listingId) &&
+        isValidMachineryListing(incoming()) &&
+        incoming().providerUserId == existing().providerUserId &&
+        incoming().serviceCategory == existing().serviceCategory &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            existing().providerUserId == request.auth.uid &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().featured == existing().featured &&
+            incoming().sponsored == existing().sponsored &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'providerName', 'title', 'description', 'machineryCategory', 'brandModel',
+              'horsepowerOrSpec', 'ratePerHourInr', 'ratePerDayInr', 'ratePerAcreInr',
+              'primaryPricingUnit', 'includesOperator', 'includesFuel', 'state',
+              'district', 'tehsil', 'village', 'locationSummary', 'serviceRadiusKm',
+              'contactVisibleOnApproved', 'contactHint', 'availabilityStatus', 'images',
+              'active', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(listingId) &&
+        (existing().providerUserId == request.auth.uid || isAdmin());
+    }
+
+    match /service_providers/{providerId} {
+      allow get: if isSignedIn() && isValidId(providerId) && (isOwner(providerId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(providerId) &&
+        isOwner(providerId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'businessName', 'ownerName', 'serviceCategories', 'state',
+          'district', 'verificationStatus', 'subscriptionPlan', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'businessName', 'ownerName', 'serviceCategories', 'description',
+          'state', 'district', 'tehsil', 'village', 'serviceRadiusKm', 'businessHours',
+          'contactPhone', 'verificationStatus', 'subscriptionPlan', 'adminNote', 'active',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidServiceProvider(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            incoming().verificationStatus == 'PENDING' &&
+            incoming().subscriptionPlan == 'FREE' &&
+            incoming().active == true
+          )
+        );
+
+      allow update: if isSignedIn() &&
+        isValidId(providerId) &&
+        isValidServiceProvider(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            isOwner(providerId) &&
+            incoming().verificationStatus == existing().verificationStatus &&
+            incoming().subscriptionPlan == existing().subscriptionPlan &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'businessName', 'ownerName', 'serviceCategories', 'description',
+              'state', 'district', 'tehsil', 'village', 'serviceRadiusKm',
+              'businessHours', 'contactPhone', 'active', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() && isValidId(providerId) && (isOwner(providerId) || isAdmin());
+    }
+
+    match /service_enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) &&
+        (existing().farmerUserId == request.auth.uid ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().farmerUserId == request.auth.uid ||
+         existing().providerUserId == request.auth.uid ||
+         isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(enquiryId) &&
+        incoming().farmerUserId == request.auth.uid &&
+        incoming().farmerUserId != incoming().providerUserId &&
+        incoming().status == 'PENDING' &&
+        incoming().keys().hasAll([
+          'listingId', 'serviceCategory', 'listingTitle', 'farmerUserId', 'farmerName',
+          'providerUserId', 'providerName', 'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'listingId', 'serviceCategory', 'listingTitle', 'farmerUserId', 'farmerName',
+          'farmerPhone', 'providerUserId', 'providerName', 'providerContactShared',
+          'farmerLocation', 'preferredDate', 'quantityOrDuration', 'message', 'status',
+          'providerResponse', 'createdAt', 'updatedAt'
+        ]) &&
+        (!('providerResponse' in incoming()) || incoming().providerResponse == '') &&
+        (!('providerContactShared' in incoming()) || incoming().providerContactShared == '') &&
+        isValidServiceEnquiry(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+        isValidId(enquiryId) &&
+        isValidServiceEnquiry(incoming()) &&
+        incoming().listingId == existing().listingId &&
+        incoming().serviceCategory == existing().serviceCategory &&
+        incoming().listingTitle == existing().listingTitle &&
+        incoming().farmerUserId == existing().farmerUserId &&
+        incoming().farmerName == existing().farmerName &&
+        incoming().providerUserId == existing().providerUserId &&
+        incoming().providerName == existing().providerName &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          (
+            existing().farmerUserId == request.auth.uid &&
+            existing().status in ['PENDING', 'CONTACTED', 'ACCEPTED'] &&
+            incoming().status == 'CANCELLED' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          (
+            existing().providerUserId == request.auth.uid &&
+            existing().status in ['PENDING', 'CONTACTED', 'ACCEPTED'] &&
+            incoming().status in ['ACCEPTED', 'REJECTED', 'CONTACTED', 'COMPLETED'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'providerResponse', 'providerContactShared', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /saved_services/{savedId} {
+      allow get: if isSignedIn() && isValidId(savedId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(savedId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'listingId', 'serviceCategory', 'listingTitle', 'providerName', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'listingId', 'serviceCategory', 'listingTitle', 'providerName',
+          'locationSummary', 'priceSummary', 'createdAt'
+        ]) &&
+        isValidSavedService(incoming()) &&
+        isValidTimestamp(incoming().createdAt);
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && isValidId(savedId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /service_categories/{categoryId} {
+      allow get: if isSignedIn() && isValidId(categoryId) &&
+        (existing().active == true || isAdmin());
+      allow list: if isSignedIn() && (existing().active == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(categoryId) &&
+        incoming().keys().hasAll([
+          'serviceType', 'nameEn', 'nameHi', 'freeListingEnabled',
+          'featuredListingFeeInr', 'sponsoredCampaignFeeInr', 'partnershipPlanFeeInr',
+          'sortOrder', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'serviceType', 'nameEn', 'nameHi', 'descriptionEn', 'descriptionHi',
+          'freeListingEnabled', 'featuredListingFeeInr', 'sponsoredCampaignFeeInr',
+          'partnershipPlanFeeInr', 'promoBannerText', 'sortOrder', 'active',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidServiceCategoryConfig(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(categoryId) &&
+        isValidServiceCategoryConfig(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    match /service_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) &&
+        (existing().reporterUserId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (existing().reporterUserId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(reportId) &&
+        incoming().reporterUserId == request.auth.uid &&
+        incoming().status == 'OPEN' &&
+        incoming().keys().hasAll([
+          'reporterUserId', 'reporterName', 'listingId', 'serviceCategory',
+          'listingTitle', 'reason', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'reporterUserId', 'reporterName', 'listingId', 'serviceCategory',
+          'listingTitle', 'reason', 'details', 'status', 'adminNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidServiceReport(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+        isValidId(reportId) &&
+        isValidServiceReport(incoming()) &&
+        incoming().reporterUserId == existing().reporterUserId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // --- Suggestion Box (Farmer Feedback & Feature Requests) ---
+    match /suggestions/{suggestionId} {
+      allow get: if isSignedIn() && isValidId(suggestionId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(suggestionId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'NEW' &&
+        incoming().keys().hasAll([
+          'userId', 'farmerName', 'category', 'title', 'description',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'farmerName', 'farmerLocation', 'category', 'title', 'description',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSuggestion(incoming()) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isSignedIn() &&
+        isValidId(suggestionId) &&
+        isValidSuggestion(incoming()) &&
+        isAdmin() &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminResponse', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(suggestionId) &&
+        (existing().userId == request.auth.uid || isAdmin());
     }
   }
 }

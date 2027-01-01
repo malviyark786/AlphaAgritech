@@ -578,3 +578,456 @@ test("6. Marketplace In-App Chat & Deal Finalization rules", async () => {
   );
 });
 
+test("7. Farm Services Listings: approval gates, provider isolation, anti-self-sponsor, and admin moderation", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const providerDb = testEnv.authenticatedContext("providerA").firestore();
+  const farmerDb = testEnv.authenticatedContext("farmerB").firestore();
+  const adminDb = testEnv.authenticatedContext("adminUid", {
+    email: "funinlife786@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const labourPayload = {
+    providerUserId: "providerA",
+    providerName: "Kisan Shramik Sangh",
+    serviceCategory: "LABOUR_CONNECT",
+    listingMode: "WORKER_AVAILABLE",
+    title: "8 Skilled Wheat Harvesting Workers",
+    description: "Experienced team for harvesting and threshing.",
+    workCategory: "Harvesting",
+    skills: ["Harvesting", "Threshing"],
+    workersCount: 8,
+    workDate: "Immediate",
+    pricingType: "DAILY_WAGE",
+    priceAmountInr: 450,
+    pricingUnit: "per_day",
+    state: "Uttar Pradesh",
+    district: "Lucknow",
+    tehsil: "Mohanlalganj",
+    village: "Nigoha",
+    locationSummary: "Nigoha, Mohanlalganj, Lucknow",
+    serviceRadiusKm: 25,
+    contactVisibleOnApproved: false,
+    contactHint: "Contact via Enquiry • 7 AM - 7 PM",
+    availabilityStatus: "AVAILABLE",
+    images: [],
+    verificationStatus: "PENDING",
+    featured: false,
+    sponsored: false,
+    sponsoredLabel: "",
+    active: true,
+    createdAt: pastDate(),
+    updatedAt: pastDate(),
+  };
+
+  // Unauthenticated access denied
+  await assertFails(unauthDb.collection("labour_listings").where("verificationStatus", "==", "APPROVED").where("active", "==", true).get());
+  await assertFails(unauthDb.collection("storage_facilities").where("verificationStatus", "==", "APPROVED").where("active", "==", true).get());
+  await assertFails(unauthDb.collection("machinery_listings").where("verificationStatus", "==", "APPROVED").where("active", "==", true).get());
+
+  // Provider CANNOT self-approve or self-sponsor on create
+  await assertFails(
+    providerDb.collection("labour_listings").doc("lab_bad1").set({
+      ...labourPayload,
+      verificationStatus: "APPROVED",
+    })
+  );
+  await assertFails(
+    providerDb.collection("labour_listings").doc("lab_bad2").set({
+      ...labourPayload,
+      sponsored: true,
+    })
+  );
+
+  // Provider creates PENDING labour listing, storage facility, and machinery listing
+  await assertSucceeds(providerDb.collection("labour_listings").doc("lab1").set(labourPayload));
+  await assertSucceeds(
+    providerDb.collection("storage_facilities").doc("sto1").set({
+      providerUserId: "providerA",
+      providerName: "Awadh Agro Cold Storage",
+      serviceCategory: "STORAGE_FINDER",
+      title: "Awadh Multi-Chamber Cold Storage",
+      description: "Humidity-controlled chambers for potato, onion and wheat.",
+      storageCategory: "COLD_STORAGE",
+      supportedCrops: ["Potato", "Wheat", "Vegetables"],
+      totalCapacityMt: 5000,
+      availableCapacityMt: 1200,
+      capacityVerified: false,
+      priceAmountInr: 140,
+      pricingUnit: "PER_QUINTAL_MONTH",
+      address: "NH-30 Sitapur Road, Lucknow",
+      state: "Uttar Pradesh",
+      district: "Lucknow",
+      tehsil: "Bakshi Ka Talab",
+      village: "Itaunja",
+      locationSummary: "Itaunja, Lucknow, Uttar Pradesh",
+      serviceRadiusKm: 40,
+      contactVisibleOnApproved: false,
+      contactHint: "Enquiry desk 9 AM - 6 PM",
+      availabilityStatus: "AVAILABLE",
+      images: [],
+      verificationStatus: "PENDING",
+      featured: false,
+      sponsored: false,
+      sponsoredLabel: "",
+      active: true,
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(
+    providerDb.collection("machinery_listings").doc("mac1").set({
+      providerUserId: "providerA",
+      providerName: "Shakti Agro Rentals",
+      serviceCategory: "MACHINERY_RENTAL",
+      title: "John Deere 5310 + 7ft Rotavator",
+      description: "55 HP tractor with rotavator and experienced driver.",
+      machineryCategory: "ROTAVATOR",
+      brandModel: "John Deere 5310",
+      horsepowerOrSpec: "55 HP • 7ft Rotavator",
+      ratePerHourInr: 850,
+      ratePerDayInr: 6200,
+      ratePerAcreInr: 1400,
+      primaryPricingUnit: "PER_HOUR",
+      includesOperator: true,
+      includesFuel: false,
+      state: "Uttar Pradesh",
+      district: "Lucknow",
+      tehsil: "Mohanlalganj",
+      village: "Gosainganj",
+      locationSummary: "Gosainganj, Lucknow, Uttar Pradesh",
+      serviceRadiusKm: 30,
+      contactVisibleOnApproved: false,
+      contactHint: "Enquiry for booking slot",
+      availabilityStatus: "AVAILABLE",
+      images: [],
+      verificationStatus: "PENDING",
+      featured: false,
+      sponsored: false,
+      sponsoredLabel: "",
+      active: true,
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    })
+  );
+
+  // Provider CAN read own PENDING listings; Farmer CANNOT read unapproved listings or run unfiltered list
+  await assertSucceeds(providerDb.collection("labour_listings").where("providerUserId", "==", "providerA").get());
+  await assertFails(farmerDb.collection("labour_listings").doc("lab1").get());
+  await assertFails(farmerDb.collection("labour_listings").get());
+
+  // Provider CANNOT self-approve on update, CAN update own wage/availability
+  await assertFails(
+    providerDb.collection("labour_listings").doc("lab1").update({
+      verificationStatus: "APPROVED",
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(
+    providerDb.collection("labour_listings").doc("lab1").update({
+      priceAmountInr: 480,
+      availabilityStatus: "BUSY",
+      updatedAt: pastDate(),
+    })
+  );
+
+  // Admin approves listings, verifies storage capacity, and sets Sponsored label
+  await assertSucceeds(
+    adminDb.collection("labour_listings").doc("lab1").update({
+      verificationStatus: "APPROVED",
+      featured: true,
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("storage_facilities").doc("sto1").update({
+      verificationStatus: "APPROVED",
+      capacityVerified: true,
+      sponsored: true,
+      sponsoredLabel: "Sponsored",
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("machinery_listings").doc("mac1").update({
+      verificationStatus: "APPROVED",
+      updatedAt: pastDate(),
+    })
+  );
+
+  // Now Farmer CAN query APPROVED & active listings with pagination limit
+  await assertSucceeds(
+    farmerDb.collection("labour_listings").where("verificationStatus", "==", "APPROVED").where("active", "==", true).limit(20).get()
+  );
+  await assertSucceeds(
+    farmerDb.collection("storage_facilities").where("verificationStatus", "==", "APPROVED").where("active", "==", true).limit(20).get()
+  );
+  await assertSucceeds(
+    farmerDb.collection("machinery_listings").where("verificationStatus", "==", "APPROVED").where("active", "==", true).limit(20).get()
+  );
+
+  // Farmer CANNOT modify or delete Provider's listing
+  await assertFails(
+    farmerDb.collection("machinery_listings").doc("mac1").update({
+      ratePerHourInr: 100,
+      updatedAt: pastDate(),
+    })
+  );
+  await assertFails(farmerDb.collection("machinery_listings").doc("mac1").delete());
+});
+
+test("8. Farm Services Providers, Enquiries, Saved Services, Categories & Reports rules", async () => {
+  const providerDb = testEnv.authenticatedContext("providerA").firestore();
+  const farmerDb = testEnv.authenticatedContext("farmerB").firestore();
+  const outsiderDb = testEnv.authenticatedContext("farmerC").firestore();
+  const adminDb = testEnv.authenticatedContext("adminUid", {
+    email: "funinlife786@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  // Provider registers profile (PII phone protected: outsider/farmer cannot read provider doc directly)
+  await assertSucceeds(
+    providerDb.collection("service_providers").doc("providerA").set({
+      userId: "providerA",
+      businessName: "Shakti Agro Services",
+      ownerName: "Mahesh Verma",
+      serviceCategories: ["MACHINERY_RENTAL", "LABOUR_CONNECT"],
+      description: "Verified agricultural rentals in Lucknow.",
+      state: "Uttar Pradesh",
+      district: "Lucknow",
+      tehsil: "Mohanlalganj",
+      village: "Gosainganj",
+      serviceRadiusKm: 35,
+      businessHours: "7 AM - 8 PM",
+      contactPhone: "9876501234",
+      verificationStatus: "PENDING",
+      subscriptionPlan: "FREE",
+      adminNote: "",
+      active: true,
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    })
+  );
+  await assertFails(farmerDb.collection("service_providers").doc("providerA").get());
+  await assertSucceeds(adminDb.collection("service_providers").doc("providerA").update({
+    verificationStatus: "APPROVED",
+    subscriptionPlan: "FEATURED",
+    updatedAt: pastDate(),
+  }));
+
+  // Farmer submits enquiry (must start PENDING, never ACCEPTED)
+  const enquiryPayload = {
+    listingId: "mac1",
+    serviceCategory: "MACHINERY_RENTAL",
+    listingTitle: "John Deere 5310 + 7ft Rotavator",
+    farmerUserId: "farmerB",
+    farmerName: "Suresh Yadav",
+    farmerPhone: "9811223344",
+    providerUserId: "providerA",
+    providerName: "Shakti Agro Rentals",
+    providerContactShared: "",
+    farmerLocation: "Nigoha, Lucknow",
+    preferredDate: "2026-11-18",
+    quantityOrDuration: "4 acres",
+    message: "Need rotavator for wheat field prep on 18 Nov morning.",
+    status: "PENDING",
+    providerResponse: "",
+    createdAt: pastDate(),
+    updatedAt: pastDate(),
+  };
+
+  await assertFails(
+    farmerDb.collection("service_enquiries").doc("enq_bad").set({
+      ...enquiryPayload,
+      status: "ACCEPTED",
+    })
+  );
+  await assertSucceeds(farmerDb.collection("service_enquiries").doc("enq1").set(enquiryPayload));
+
+  // Farmer & Provider can query their own enquiries; Outsider CANNOT read or query
+  await assertSucceeds(farmerDb.collection("service_enquiries").where("farmerUserId", "==", "farmerB").get());
+  await assertSucceeds(providerDb.collection("service_enquiries").where("providerUserId", "==", "providerA").get());
+  await assertFails(outsiderDb.collection("service_enquiries").doc("enq1").get());
+  await assertFails(outsiderDb.collection("service_enquiries").get());
+
+  // Provider responds and marks ACCEPTED, then COMPLETED; terminal state prevents further non-admin edits
+  await assertSucceeds(
+    providerDb.collection("service_enquiries").doc("enq1").update({
+      status: "ACCEPTED",
+      providerResponse: "Available at 8 AM. Tractor will arrive on time.",
+      providerContactShared: "9876501234",
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(
+    providerDb.collection("service_enquiries").doc("enq1").update({
+      status: "COMPLETED",
+      providerResponse: "Field work completed.",
+      updatedAt: pastDate(),
+    })
+  );
+  await assertFails(
+    farmerDb.collection("service_enquiries").doc("enq1").update({
+      status: "CANCELLED",
+      updatedAt: pastDate(),
+    })
+  );
+
+  // Saved services strictly owner-scoped
+  await assertSucceeds(
+    farmerDb.collection("saved_services").doc("farmerB_mac1").set({
+      userId: "farmerB",
+      listingId: "mac1",
+      serviceCategory: "MACHINERY_RENTAL",
+      listingTitle: "John Deere 5310 + 7ft Rotavator",
+      providerName: "Shakti Agro Rentals",
+      locationSummary: "Gosainganj, Lucknow",
+      priceSummary: "Rs 850/hr",
+      createdAt: pastDate(),
+    })
+  );
+  await assertSucceeds(farmerDb.collection("saved_services").where("userId", "==", "farmerB").get());
+  await assertFails(outsiderDb.collection("saved_services").doc("farmerB_mac1").get());
+  await assertFails(outsiderDb.collection("saved_services").doc("farmerB_mac1").delete());
+  await assertSucceeds(farmerDb.collection("saved_services").doc("farmerB_mac1").delete());
+
+  // Service categories & monetization plans: admin write only, farmer read active
+  await assertFails(
+    farmerDb.collection("service_categories").doc("machinery").set({
+      serviceType: "MACHINERY_RENTAL",
+      nameEn: "Machinery Rental",
+      nameHi: "कृषि मशीनरी किराया",
+      freeListingEnabled: true,
+      featuredListingFeeInr: 199,
+      sponsoredCampaignFeeInr: 999,
+      partnershipPlanFeeInr: 2499,
+      sortOrder: 3,
+      active: true,
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("service_categories").doc("machinery").set({
+      serviceType: "MACHINERY_RENTAL",
+      nameEn: "Machinery Rental",
+      nameHi: "कृषि मशीनरी किराया",
+      descriptionEn: "Tractors, harvesters, rotavators & sprayers",
+      descriptionHi: "ट्रैक्टर, हार्वेस्टर, रोटावेटर व स्प्रेयर",
+      freeListingEnabled: true,
+      featuredListingFeeInr: 199,
+      sponsoredCampaignFeeInr: 999,
+      partnershipPlanFeeInr: 2499,
+      promoBannerText: "Free basic farmer access • Optional featured provider boosts",
+      sortOrder: 3,
+      active: true,
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    })
+  );
+  await assertSucceeds(farmerDb.collection("service_categories").where("active", "==", true).get());
+
+  // Service reports: farmer creates OPEN, outsider denied, admin resolves
+  await assertSucceeds(
+    farmerDb.collection("service_reports").doc("rep1").set({
+      reporterUserId: "farmerB",
+      reporterName: "Suresh Yadav",
+      listingId: "mac1",
+      serviceCategory: "MACHINERY_RENTAL",
+      listingTitle: "John Deere 5310 + 7ft Rotavator",
+      reason: "Misleading price",
+      details: "Actual hourly price quoted higher.",
+      status: "OPEN",
+      createdAt: pastDate(),
+      updatedAt: pastDate(),
+    })
+  );
+  await assertFails(outsiderDb.collection("service_reports").doc("rep1").get());
+  await assertSucceeds(
+    adminDb.collection("service_reports").doc("rep1").update({
+      status: "REVIEWED",
+      adminNote: "Contacted provider to clarify rates.",
+      updatedAt: pastDate(),
+    })
+  );
+});
+
+test("9. Suggestion Box: farmer feedback & feature requests isolation and admin review rules", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const farmerADb = testEnv.authenticatedContext("farmerA").firestore();
+  const farmerBDb = testEnv.authenticatedContext("farmerB").firestore();
+  const adminDb = testEnv.authenticatedContext("adminUid", {
+    email: "funinlife786@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  const validSuggestion = {
+    userId: "farmerA",
+    farmerName: "Ramesh Kumar",
+    farmerLocation: "Nigoha, Lucknow, Uttar Pradesh",
+    category: "FEATURE_REQUEST",
+    title: "Add soil testing lab locator",
+    description: "Please add nearby government soil testing labs with fees and turnaround times.",
+    status: "NEW",
+    createdAt: pastDate(),
+    updatedAt: pastDate(),
+  };
+
+  // Unauthenticated access MUST fail
+  await assertFails(unauthDb.collection("suggestions").doc("sug1").set(validSuggestion));
+  await assertFails(unauthDb.collection("suggestions").get());
+
+  // Farmer cannot spoof non-NEW status, adminResponse, or another userId on create
+  await assertFails(
+    farmerADb.collection("suggestions").doc("sugBadStatus").set({
+      ...validSuggestion,
+      status: "PLANNED",
+    })
+  );
+  await assertFails(
+    farmerADb.collection("suggestions").doc("sugBadReply").set({
+      ...validSuggestion,
+      adminResponse: "Approved!",
+    })
+  );
+  await assertFails(
+    farmerADb.collection("suggestions").doc("sugSpoofUid").set({
+      ...validSuggestion,
+      userId: "farmerB",
+    })
+  );
+
+  // Farmer A creates valid suggestion
+  await assertSucceeds(farmerADb.collection("suggestions").doc("sug1").set(validSuggestion));
+
+  // Farmer A can read & list own suggestions; Farmer B CANNOT read, list unfiltered, update, or delete
+  await assertSucceeds(farmerADb.collection("suggestions").doc("sug1").get());
+  await assertSucceeds(farmerADb.collection("suggestions").where("userId", "==", "farmerA").limit(50).get());
+  await assertFails(farmerBDb.collection("suggestions").doc("sug1").get());
+  await assertFails(farmerBDb.collection("suggestions").get());
+  await assertFails(
+    farmerADb.collection("suggestions").doc("sug1").update({
+      status: "IMPLEMENTED",
+      updatedAt: pastDate(),
+    })
+  );
+  await assertFails(farmerBDb.collection("suggestions").doc("sug1").delete());
+
+  // Admin can list all suggestions, update status + adminResponse, and delete
+  await assertSucceeds(adminDb.collection("suggestions").limit(200).get());
+  await assertSucceeds(
+    adminDb.collection("suggestions").doc("sug1").update({
+      status: "PLANNED",
+      adminResponse: "Great idea! Scheduled for next release.",
+      updatedAt: pastDate(),
+    })
+  );
+
+  // Farmer A can also withdraw/delete own suggestion; create a second one to test admin delete too
+  await assertSucceeds(farmerADb.collection("suggestions").doc("sug2").set(validSuggestion));
+  await assertSucceeds(farmerADb.collection("suggestions").doc("sug1").delete());
+  await assertSucceeds(adminDb.collection("suggestions").doc("sug2").delete());
+});
+
+
+

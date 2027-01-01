@@ -17,6 +17,8 @@ import com.example.data.model.MarketplaceChat
 import com.example.data.model.NotificationItem
 import com.example.data.model.SavedArticle
 import com.example.data.model.SavedCalculation
+import com.example.data.model.Suggestion
+import com.example.data.model.SuggestionCategory
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -1097,6 +1099,80 @@ class KisanRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    // --- 7. Suggestion Box (Farmer Feedback & Feature Requests) ---
+    fun observeMySuggestions(userId: String): Flow<List<Suggestion>> = flow {
+        val uid = requireUserId()
+        check(uid == userId)
+        val path = "suggestions"
+        emitAll(
+            db.collection("suggestions")
+                .whereEqualTo("userId", uid)
+                .limit(100)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(Suggestion::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        .sortedByDescending { it.createdAt?.seconds ?: 0L }
+                }
+                .flowOn(Dispatchers.Default)
+                .logFirestoreErrors(OperationType.LIST, path, uid)
+        )
+    }
+
+    suspend fun submitSuggestion(
+        farmerName: String,
+        farmerLocation: String,
+        category: String,
+        title: String,
+        description: String
+    ): Result<Unit> {
+        var path = "suggestions"
+        return try {
+            val uid = requireUserId()
+            val cleanTitle = title.trim().take(120)
+            val cleanDescription = description.trim().take(2000)
+            require(cleanTitle.length >= 3) { "Title must be at least 3 characters." }
+            require(cleanDescription.length >= 6) { "Description must be at least 6 characters." }
+            val safeCategory = SuggestionCategory.fromRaw(category).name
+            val safeFarmerName = farmerName.trim().let { if (it.length >= 2) it else "Farmer" }.take(80)
+            val safeLocation = farmerLocation.trim().takeIf { it.isNotBlank() }?.take(120)
+            val ref = db.collection("suggestions").document()
+            path = ref.path
+            val payload = mapOf(
+                "userId" to uid,
+                "farmerName" to safeFarmerName,
+                "farmerLocation" to safeLocation,
+                "category" to safeCategory,
+                "title" to cleanTitle,
+                "description" to cleanDescription,
+                "status" to "NEW",
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ).filterNonNull()
+            ref.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteSuggestion(suggestionId: String): Result<Unit> {
+        val path = "suggestions/$suggestionId"
+        return try {
+            requireUserId()
+            require(suggestionId.isNotBlank())
+            db.collection("suggestions").document(suggestionId).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }

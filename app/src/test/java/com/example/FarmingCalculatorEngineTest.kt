@@ -98,4 +98,50 @@ class FarmingCalculatorEngineTest {
         assertEquals(233.33, pnl.roiPercent, 0.05)
         assertEquals(750.0, pnl.breakEvenPricePerQtl, 0.01)
     }
+
+    @Test
+    fun cropRevenueAndProfitCalculator_computesRevenueProfitBreakEvenAndRoi() {
+        // 2 Acres Wheat: 20 Qtl/acre @ ₹2,500/Qtl -> 40 Qtl, ₹1,00,000 gross revenue
+        // Expenses: ₹18,000/acre * 2 + ₹4,000 transport = ₹40,000 total (₹20,000/acre)
+        // Net Profit: ₹60,000 (₹30,000/acre), ROI: 150%, Margin: 60%
+        // Break-even Price: ₹1,000/Qtl, Break-even Yield: 8 Qtl/acre
+        val res = FarmingCalculatorEngine.calculateCropRevenueAndProfit(
+            areaValue = 2.0,
+            unit = LandUnit.ACRE,
+            yieldQtlPerAcre = 20.0,
+            mandiPricePerQtl = 2500.0,
+            estimatedExpensePerAcre = 18000.0,
+            extraFixedExpenseInr = 4000.0
+        )
+        assertEquals(2.0, res.areaAcres, 0.001)
+        assertEquals(40.0, res.totalYieldQtl, 0.01)
+        assertEquals(100000.0, res.grossRevenueInr, 0.01)
+        assertEquals(50000.0, res.revenuePerAcreInr, 0.01)
+        assertEquals(40000.0, res.totalExpenseInr, 0.01)
+        assertEquals(20000.0, res.expensePerAcreInr, 0.01)
+        assertEquals(60000.0, res.netProfitInr, 0.01)
+        assertEquals(30000.0, res.netProfitPerAcreInr, 0.01)
+        assertEquals(150.0, res.roiPercent, 0.01)
+        assertEquals(60.0, res.profitMarginPercent, 0.01)
+        assertEquals(1000.0, res.breakEvenPricePerQtl, 0.01)
+        assertEquals(8.0, res.breakEvenYieldQtlPerAcre, 0.01)
+    }
+
+    @Test
+    fun cropRevenueAndProfitCalculator_handlesLossAndHectareConversionAndBenchmarks() {
+        val loss = FarmingCalculatorEngine.calculateCropRevenueAndProfit(
+            areaValue = 1.0,
+            unit = LandUnit.HECTARE,
+            yieldQtlPerAcre = 8.0,
+            mandiPricePerQtl = 1200.0,
+            estimatedExpensePerAcre = 15000.0
+        )
+        assertEquals(2.47105, loss.areaAcres, 0.001)
+        assertTrue(loss.netProfitInr < 0.0)
+        assertTrue(loss.roiPercent < 0.0)
+        assertEquals(1875.0, loss.breakEvenPricePerQtl, 0.05)
+
+        val wheatBench = FarmingCalculatorEngine.benchmarkForCrop("Wheat (Sharbati)")
+        assertTrue(wheatBench != null && wheatBench.typicalYieldQtlPerAcre == 20.0)
+    }
 }
